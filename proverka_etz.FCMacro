@@ -16,11 +16,13 @@
 #   nuts()     — гайки: не проворачиваются в гнезде и заводятся по пазу;
 #                открытые гайки — есть место под рожковый ключ
 #   mass()     — масса и запас устойчивости от опрокидывания
-#   run_all()  — всё подряд, итог в конце
+#   run_all()  — всё подряд, итог в конце (~10+ мин в одном процессе)
+#   run_par()  — всё параллельно в нескольких FreeCADCmd (~4-5 мин), тот же отчёт
 #
 # Каждая функция возвращает список замечаний; пустой список — всё в порядке.
 
 import math
+import os
 
 import FreeCAD as App
 import Part
@@ -152,6 +154,60 @@ def overlap(a, b):
         return -1.0
 
 
+# Объём пересечения пары зависит только от их ВЗАИМНОГО положения: геометрия
+# детали за прогон не меняется (магнит, поза, консоль камеры двигают
+# Placement). Поэтому пара считается один раз на взаимное положение — во
+# всех позах static/sweep/sweep_cells/park/tz сразу. Без этого одни и те же
+# пары внутри звена (винт с гайкой, плата с деталями) и неподвижные пары
+# пересчитывались в каждой позе.
+_PAIR_MEMO = {}
+_SOLIDS_MEMO = {}
+MANY_SOLIDS = 4      # компаунд (плата из STEP — сотни тел) режем по телам
+
+
+def _plkey(p):
+    q = p.Rotation.Q
+    sg = -1.0 if next((c for c in q if abs(c) > 1e-9), 1.0) < 0 else 1.0
+    return (round(p.Base.x, 4), round(p.Base.y, 4), round(p.Base.z, 4)) + \
+        tuple(round(sg * c, 6) for c in q)
+
+
+def _solids(n, sh):
+    k = (n, _plkey(sh.Placement))
+    r = _SOLIDS_MEMO.get(k)
+    if r is None:
+        sols = sh.Solids
+        r = _SOLIDS_MEMO[k] = [(x, x.BoundBox) for x in sols] if len(sols) > MANY_SOLIDS else None
+    return r
+
+
+def pair_vol(na, a, nb, b):
+    """Объём пересечения деталей na и nb (формы в любой позе), с кэшем
+    по взаимному положению; -1 — булева операция упала."""
+    if nb < na:
+        na, a, nb, b = nb, b, na, a
+    k = (na, nb, _plkey(a.Placement.inverse().multiply(b.Placement)))
+    v = _PAIR_MEMO.get(k)
+    if v is not None:
+        return v
+    try:
+        sa, sb = _solids(na, a), _solids(nb, b)
+        if sa is None and sb is None:
+            v = a.common(b).Volume
+        else:
+            v = 0.0
+            la = sa if sa is not None else [(a, a.BoundBox)]
+            lb = sb if sb is not None else [(b, b.BoundBox)]
+            for x, X in la:
+                for y, Y in lb:
+                    if box_hit(X, Y):
+                        v += x.common(y).Volume
+    except Exception:
+        v = -1.0
+    _PAIR_MEMO[k] = v
+    return v
+
+
 # Тела вращения вокруг оси шкивов: их пересечение с тем, что вращается
 # вокруг этой же оси (плечо, рычаг), от угла не зависит — считаем один раз.
 AXISYM = ("BRG_1", "BRG_2", "FR_ShaftBolt", "FR_ShaftBushLo", "FR_ShaftBushHi", "Body_Prost")
@@ -192,10 +248,7 @@ def collide(sa, sb, skip_allowed=True, ba=None, bb=None):
             if ak is not None and ak in _AXI_MEMO:
                 v = _AXI_MEMO[ak]
             else:
-                try:
-                    v = a.common(b).Volume
-                except Exception:
-                    v = -1.0
+                v = pair_vol(na, a, nb, b)
                 if ak is not None:
                     _AXI_MEMO[ak] = v
             if v > TOL or v < 0:
@@ -418,6 +471,57 @@ def forb_dist(shapes, boxes):
     return best
 
 
+# Объём/расстояние детали до запретной коробки — с кэшем по положению детали
+# (коробки за прогон одни и те же): неподвижные детали в позах парковки
+# считаются один раз, плата из STEP — по телам.
+_ZONE_MEMO = {}
+
+
+def _pieces(n, s):
+    sol = _solids(n, s)
+    return sol if sol is not None else [(s, s.BoundBox)]
+
+
+def zone_vol(n, s, key, bx):
+    k = ("v", n, key, _plkey(s.Placement))
+    v = _ZONE_MEMO.get(k)
+    if v is None:
+        B = bx.BoundBox
+        v = 0.0
+        for x, X in _pieces(n, s):
+            if box_hit(X, B):
+                v += x.common(bx).Volume
+        _ZONE_MEMO[k] = v
+    return v
+
+
+def zone_dist(n, s, key, bx):
+    k = ("d", n, key, _plkey(s.Placement))
+    d = _ZONE_MEMO.get(k)
+    if d is None:
+        B = bx.BoundBox
+        d = 1e9
+        for lb, i, x in sorted((box_dist(X, B), i, x) for i, (x, X) in enumerate(_pieces(n, s))):
+            if lb >= d:
+                break
+            d = min(d, x.distToShape(bx)[0])
+        _ZONE_MEMO[k] = d
+    return d
+
+
+def zone_min(items, key, bx):
+    """(расстояние, деталь) ближайшей из items [(имя, форма)] до коробки bx."""
+    B = bx.BoundBox
+    best = (1e9, None)
+    for lb, n, s in sorted(((box_dist(s.BoundBox, B), n, s) for n, s in items), key=lambda t: t[0]):
+        if lb >= best[0]:
+            break
+        dd = zone_dist(n, s, key, bx)
+        if dd < best[0]:
+            best = (dd, n)
+    return best
+
+
 # ---------------------------------------------------------------------------
 # Проверки
 # ---------------------------------------------------------------------------
@@ -493,40 +597,66 @@ def in_work(g, t1, q2):
     return px >= WORK_X0 and WORK_Y[0] <= py <= WORK_Y[1]
 
 
+# Шарды: параллельный прогон (run_par) делит тяжёлые разделы между
+# процессами FreeCAD. Шард k из n берёт элементы с номером i % n == k
+# (позы, клетки, винты); итоги шардов сливает merge_*(), отчёт печатает
+# report_*() — тот же, что при прогоне в одном процессе.
+SHARD = (0, 1)
+SHARD_OUT = {}
+
+
+def mine(i):
+    return i % SHARD[1] == SHARD[0]
+
+
 def sweep(t1_rng=(-110, 10, 10), q2_rng=(56, 156, 8), report=True):
     """Сетка (t1, q2): плечо и относительный угол локтя, захват поднят.
     Проверяются позы, где захват в рабочей зоне (in_work)."""
     g = geom()
     old = set_magnet(38.6)
     base = parts()
-    issues = []
-    seen = set()
+    found = []
     cache = set()
     n = 0
     skipped = 0
+    grid = []
     t1 = t1_rng[0]
     while t1 <= t1_rng[1] + 1e-9:
         q2 = q2_rng[0]
         while q2 <= q2_rng[1] + 1e-9:
-            if not in_work(g, t1, q2):
-                skipped += 1
-                q2 += q2_rng[2]
-                continue
-            Pp = pose(base, g, t1, t1 + q2)
-            for a, b, v in _cross(Pp, ("shoulder", "lever", "forearm", "rod"),
-                                  dict(t1=t1, t2=t1 + q2, q2=q2), cache):
-                key = (a, b)
-                if key not in seen:
-                    seen.add(key)
-                    issues.append("поза t1=%+.0f q2=%.0f: %s <-> %s, %.1f мм3"
-                                  % (t1, q2, label(a), label(b), v))
-            n += 1
+            grid.append((t1, q2))
             q2 += q2_rng[2]
         t1 += t1_rng[2]
+    for i, (t1, q2) in enumerate(grid):
+        if not mine(i):
+            continue
+        if not in_work(g, t1, q2):
+            skipped += 1
+            continue
+        Pp = pose(base, g, t1, t1 + q2)
+        for a, b, v in _cross(Pp, ("shoulder", "lever", "forearm", "rod"),
+                              dict(t1=t1, t2=t1 + q2, q2=q2), cache):
+            found.append((i, a, b, "поза t1=%+.0f q2=%.0f: %s <-> %s, %.1f мм3"
+                          % (t1, q2, label(a), label(b), v)))
+        n += 1
     set_magnet(old)
+    st = dict(n=n, skipped=skipped, found=found, rng=[list(t1_rng[:2]), list(q2_rng[:2])])
+    SHARD_OUT["sweep"] = st
+    return report_sweep([st], report)
+
+
+def report_sweep(sts, report=True):
+    found = sorted(f for st in sts for f in st["found"])
+    seen, issues = set(), []
+    for i, a, b, txt in found:          # каждая пара — один раз, в первой позе сетки
+        if (a, b) not in seen:
+            seen.add((a, b))
+            issues.append(txt)
     if report:
+        st = sts[0]
         print("SWEEP: поз %d (ещё %d вне рабочей зоны захвата, x полигона < %.0f), t1 %s, q2 %s; "
-              "замечаний %d" % (n, skipped, WORK_X0, t1_rng[:2], q2_rng[:2], len(issues)))
+              "замечаний %d" % (sum(x["n"] for x in sts), sum(x["skipped"] for x in sts), WORK_X0,
+                               tuple(st["rng"][0]), tuple(st["rng"][1]), len(issues)))
         for i in issues:
             print("  ", i)
     return issues
@@ -545,7 +675,9 @@ def sweep_cells(report=True):
     issues = []
     worst = 1e9
     worst_n = None
-    for nm, px, py in cells():
+    for i, (nm, px, py) in enumerate(cells()):
+        if not mine(i):
+            continue
         p = robot_xy(px, py)
         sol = ik(g, p.x, p.y)
         if sol is None:
@@ -565,6 +697,15 @@ def sweep_cells(report=True):
             if h < worst:
                 worst, worst_n = h, (n_, nm)
     set_magnet(old)
+    st = dict(issues=issues, worst=worst, worst_n=worst_n)
+    SHARD_OUT["sweep_cells"] = st
+    return report_sweep_cells([st], report)
+
+
+def report_sweep_cells(sts, report=True):
+    issues = [i for st in sts for i in st["issues"]]
+    st = min(sts, key=lambda x: x["worst"])
+    worst, worst_n = st["worst"], st["worst_n"]
     if worst < 2.0:
         issues.append("при захвате с поля %s (клетка %s) всего на %.1f мм выше стопки из 5 шашек"
                       % (label(worst_n[0]), worst_n[1], worst))
@@ -699,6 +840,11 @@ PARK_TOL = 2.0                 # погрешность шаговиков/ру�
 ZONE_TOL = 3.0                 # допуск размеров зон полигона
 
 
+PARK_NAMES = ("слева от полигона (x < 0)", "справа от полигона (x > 600)",
+              "снизу от полигона (y < 0)", "сверху от полигона (y > 500)",
+              "операционное поле (x 350..600, y 80..420)")
+
+
 def park(report=True):
     """До начала и после окончания работы: проекция устройства только в
     зонах 1 и 2, опора только на зону 1, в позе парковки ничто ни с чем
@@ -707,9 +853,7 @@ def park(report=True):
     g = geom()
     fz = e.FloorZ.Value
     forb = zone_forbidden_boxes(fz)
-    names = ("слева от полигона (x < 0)", "справа от полигона (x > 600)",
-             "снизу от полигона (y < 0)", "сверху от полигона (y > 500)",
-             "операционное поле (x 350..600, y 80..420)")
+    names = PARK_NAMES
     # дополнительно: целиком ли над зоной 1 (за x 350 — уже зона 2)
     o = robot_xy(0, 0)
     z1x = Part.makeBox(1000, 2000, 400.0, V(o.x + 350.0, o.y - 700.0, fz - 1))
@@ -717,38 +861,37 @@ def park(report=True):
     worst = {}
     t1p, q2p = PARK
     oc = set_cam(e.CamStow.Value)          # до старта и после финиша консоль сложена
+    k = -1                                 # номер позы — для шардов
+    npath = 0
     for mz in (38.6, 4.0):
         old = set_magnet(mz)
         P = parts()
         set_magnet(old)
         # опора: до поля достаёт только фанера, и она — в зоне 1
         low = [n for n, s_ in P.items() if s_.BoundBox.ZMin < fz + 0.5 and n != "FR_Base"]
-        if low:
+        if low and mine(0):
             issues.append("магнит +%.1f: кроме основания до поля достают %s" % (mz, ", ".join(low)))
         for dt in (-PARK_TOL, 0.0, PARK_TOL):
             for dq in (-PARK_TOL, 0.0, PARK_TOL):
+                k += 1
+                if not mine(k):
+                    continue
                 t1, q2 = t1p + dt, q2p + dq
                 Pp = pose(P, g, t1, t1 + q2)
                 shapes = list(Pp.items())
-                for k, (bx, nm) in enumerate(zip(forb, names)):
-                    v = forb_volume([s_ for _, s_ in shapes], [bx], stop=TOL)
+                for zi, (bx, nm) in enumerate(zip(forb, names)):
+                    B = bx.BoundBox
+                    v = sum(zone_vol(n, s_, zi, bx) for n, s_ in shapes if box_hit(s_.BoundBox, B))
                     if v > TOL:
                         issues.append("t1=%.0f q2=%.0f магнит +%.1f: детали над «%s»" % (t1, q2, mz, nm))
                         continue
-                    B = bx.BoundBox
-                    cand = sorted((box_dist(s_.BoundBox, B), n) for n, s_ in shapes)
-                    best = (1e9, None)
-                    for lb, n in cand:
-                        if lb >= best[0]:
-                            break
-                        dd = Pp[n].distToShape(bx)[0]
-                        if dd < best[0]:
-                            best = (dd, n)
+                    best = zone_min(shapes, zi, bx)
                     if nm not in worst or best[0] < worst[nm][0]:
                         worst[nm] = (best[0], best[1], t1, q2, mz)
-                mv = [s_ for n, s_ in shapes if group_of(n) != "static"]
-                if forb_volume(mv, [z1x], stop=TOL) <= TOL:
-                    d1 = forb_dist(mv, [z1x])
+                mv = [(n, s_) for n, s_ in shapes if group_of(n) != "static"]
+                Z = z1x.BoundBox
+                if sum(zone_vol(n, s_, "z1", z1x) for n, s_ in mv if box_hit(s_.BoundBox, Z)) <= TOL:
+                    d1 = zone_min(mv, "z1", z1x)[0]
                     if "z1" not in worst or d1 < worst["z1"][0]:
                         worst["z1"] = (d1, t1, q2)
                 else:
@@ -762,33 +905,57 @@ def park(report=True):
         # (при q2 ± PARK_TOL); во время работы выходить за полигон можно, нельзя
         # только задевать
         if mz == 38.6:
-            npath = 0
             t = PARK_T1_FROM
             while t <= t1p + PARK_TOL + 1e-6:
                 for dq in (-PARK_TOL, 0.0, PARK_TOL):
                     npath += 1
+                    k += 1
+                    if not mine(k):
+                        continue
                     Pp = pose(P, g, t, t + q2p + dq)
                     for a, b, v in _cross(Pp, ("shoulder", "lever", "forearm", "rod")):
                         issues.append("переезд на парковку t1=%.0f q2=%.0f: %s <-> %s"
                                       % (t, q2p + dq, label(a), label(b)))
                 t += 2.0
-            lines.append("переезд из рабочей зоны: q2 = %.0f°, плечо %.0f -> %.0f°, поз %d"
-                         % (q2p, PARK_T1_FROM, t1p + PARK_TOL, npath))
     # габарит проекции в координатах полигона (по коробкам — с запасом)
-    old = set_magnet(38.6)
-    Pp = pose(parts(), g, t1p, t1p + q2p)
-    set_magnet(old)
+    ext = None
+    if mine(0):
+        old = set_magnet(38.6)
+        Pp = pose(parts(), g, t1p, t1p + q2p)
+        set_magnet(old)
+        xs, ys = [], []
+        for s_ in Pp.values():
+            bb = s_.BoundBox
+            for x_, y_ in ((bb.XMin, bb.YMin), (bb.XMax, bb.YMax)):
+                px, py = poly_xy(V(x_, y_, 0))
+                xs.append(px)
+                ys.append(py)
+        ext = [min(xs), max(xs), min(ys), max(ys)]
     set_cam(oc)
-    xs, ys = [], []
-    for s_ in Pp.values():
-        bb = s_.BoundBox
-        for x_, y_ in ((bb.XMin, bb.YMin), (bb.XMax, bb.YMax)):
-            px, py = poly_xy(V(x_, y_, 0))
-            xs.append(px)
-            ys.append(py)
-    lines.append("поза парковки t1=%.0f°, q2=%.0f° (±%.0f°), магнит вверху и внизу"
-                 % (t1p, q2p, PARK_TOL))
-    lines.append("габарит проекции на полигоне: x %.1f..%.1f, y %.1f..%.1f" % (min(xs), max(xs), min(ys), max(ys)))
+    st = dict(issues=issues, worst=worst, npath=npath, ext=ext)
+    SHARD_OUT["park"] = st
+    if SHARD[1] > 1:
+        return issues            # итог по зонам — после слияния шардов (report_park)
+    return report_park([st], report)
+
+
+def report_park(sts, report=True):
+    t1p, q2p = PARK
+    issues = [i for st in sts for i in st["issues"]]
+    worst = {}
+    for st in sts:
+        for nm, w in st["worst"].items():
+            if nm == "z1":
+                if "z1" not in worst or (w[0] < 0 <= worst["z1"][0]) or \
+                        (worst["z1"][0] >= 0 and w[0] < worst["z1"][0]):
+                    worst["z1"] = tuple(w)
+            elif nm not in worst or w[0] < worst[nm][0]:
+                worst[nm] = tuple(w)
+    ext = next(st["ext"] for st in sts if st["ext"])
+    lines = ["переезд из рабочей зоны: q2 = %.0f°, плечо %.0f -> %.0f°, поз %d"
+             % (q2p, PARK_T1_FROM, t1p + PARK_TOL, sts[0]["npath"]),
+             "поза парковки t1=%.0f°, q2=%.0f° (±%.0f°), магнит вверху и внизу" % (t1p, q2p, PARK_TOL),
+             "габарит проекции на полигоне: x %.1f..%.1f, y %.1f..%.1f" % tuple(ext)]
     if "z1" in worst:
         if worst["z1"][0] < 0:
             lines.append("  подвижные части выходят за зону 1 (над зоной 2) при t1=%.0f q2=%.0f — по ЕТЗ можно"
@@ -796,7 +963,7 @@ def park(report=True):
         else:
             lines.append("  всё устройство над ЗОНОЙ 1, запас подвижных частей до x 350: %.1f мм (t1=%.0f, q2=%.0f)"
                          % worst["z1"])
-    for nm in names:
+    for nm in PARK_NAMES:
         if nm in worst:
             dd, n, t1, q2, mz = worst[nm]
             lines.append("  до «%s»: %.1f мм — %s (t1=%.0f, q2=%.0f)" % (nm, dd, label(n), t1, q2))
@@ -985,6 +1152,8 @@ STEPS = [
     (30, ("Pulley", "Driver2")),
     (33, ("FR_Base", "FR_Std", "FR_Column", "FR_BaseIns", "FR_BaseScr",
           "FR_ShaftBolt")),             # стойки на фанеру снизу; болт вала — головкой в колонну
+    # хомут датчика Холла плеча — на колонну до шкива 1 (надевается сверху)
+    (34, ("EL_HallBr1", "EL_Hall1", "EL_HallScr1", "EL_HallNut1")),
     (40, ("FR_PlScrA",)),                                 # плита 1 на латунные стойки
     (41, ("FR_PlScrB",)),
     (50, ("FR_ShaftBushLo", "Body003", "BRG_1", "FR_Belt1", "Body_Tube", "Body_Cap", "HW_")),
@@ -1007,6 +1176,8 @@ STEPS = [
     (90, ("Body_Rod", "RD_")),
     # камера: пробка на конец болта вала, мачта на пробку
     (93, ("CAM_Plug", "CAM_PlugNutM8", "CAM_Mast", "CAM_PlugScr", "CAM_PlugNut")),
+    # хомут датчика Холла предплечья — на мачту до её поперечного винта
+    (93, ("EL_HallBr2", "EL_Hall2", "EL_HallScr2", "EL_HallNut2")),
     # голова надевается на мачту и зажимается на нужной высоте
     (94, ("CAM_Head", "CAM_HeadScr", "CAM_HeadNut", "CAM_AxNut", "CAM_Servo", "CAM_SvScr")),
     # ступица: гайки хомута в пазы, 625ZZ, ось M5 — ключом сверху через
@@ -1047,6 +1218,7 @@ SCREWS = [
     ("CAM_HeadScr", 1.5, 2.75, True), ("CAM_AxBolt", 2.3, 4.25, True),
     ("CAM_HubScr", 1.5, 2.75, True), ("CAM_BrScr", 1.5, 2.75, True),
     ("CAM_SvScr", 1.5, 2.0, True), ("CAM_BoardScr", 1.5, 1.9, True),
+    ("EL_HallScr", 1.5, 2.75, True),
 ]
 
 
@@ -1073,9 +1245,13 @@ def screws(report=True):
     set_magnet(old)
     issues = []
     rows = []
+    ks = -1
     for n, sh in sorted(P.items()):
         spec = next((s for s in SCREWS if n.startswith(s[0])), None)
         if spec is None:
+            continue
+        ks += 1
+        if not mine(ks):
             continue
         ax, hp, s = _screw_axis(sh)
         st = step_of(n)
@@ -1121,8 +1297,15 @@ def screws(report=True):
                 label(n), st,
                 ("головка упирается в " + ", ".join(hit_h) + "; ") if hit_h else "",
                 ("ключ упирается в " + ", ".join(hit_k)) if hit_k else ""))
+    st = dict(n=len(rows), issues=issues)
+    SHARD_OUT["screws"] = st
+    return report_screws([st], report)
+
+
+def report_screws(sts, report=True):
+    issues = [i for st in sts for i in st["issues"]]
     if report:
-        print("SCREWS: винтов %d, без доступа %d" % (len(rows), len(issues)))
+        print("SCREWS: винтов %d, без доступа %d" % (sum(st["n"] for st in sts), len(issues)))
         for i in issues:
             print("   !!", i)
     return issues
@@ -1130,11 +1313,12 @@ def screws(report=True):
 
 # винты, которые крутят на собранном роботе: натяжение ремней — сдвигом
 # плиты с мотором по пазам, винты плит к латунным стойкам
-SCREWS_SERVICE = ("FR_PlScr",)
+# и хомуты датчиков Холла — их доворачивают при наладке парковки
+SCREWS_SERVICE = ("FR_PlScr", "EL_HallScr")
 
 
 NUTS_CAPTIVE = ("CR_HolderNut", "EF_ClNut", "HW_Gayka", "EH_Gayka", "PV_Nut", "CAM_PlugNutM8",
-                "CAM_HeadNut", "CAM_AxNut", "CAM_HubNut", "CAM_BrNut")
+                "CAM_HeadNut", "CAM_AxNut", "CAM_HubNut", "CAM_BrNut", "EL_HallNut")
 NUTS_OPEN = ("RD_Gayka", "CAM_PlugNut", "FR_ShaftNut")
 # болты головкой в шестигранном гнезде: (болт, держатель) — не проворачиваются
 BOLTS_HEX = (("FR_ShaftBolt", "FR_Column"),)
@@ -1147,7 +1331,8 @@ def _holder(P, n, sh):
     for m, x in P.items():
         if m == n or m.startswith(("FR_PlScr", "FR_ShaftBolt", "HW_Vint", "EH_Vint", "PV_Screw",
                                     "EF_ClScr", "CAM_PlugScr", "CAM_HeadScr", "CAM_AxBolt",
-                                    "CAM_HubScr", "CAM_BrScr", "CAM_Mast", "CAM_Boom")):
+                                    "CAM_HubScr", "CAM_BrScr", "CAM_Mast", "CAM_Boom",
+                                    "EL_HallScr")):
             continue
         if not bb_hit(x, big):
             continue
@@ -1163,7 +1348,12 @@ def nuts(report=True):
     set_magnet(old)
     issues = []
     cnt = 0
+    kn = -1
     for n, sh in sorted(P.items()):
+        if n.startswith(NUTS_CAPTIVE + NUTS_OPEN):
+            kn += 1
+            if not mine(kn):
+                continue
         if n.startswith(NUTS_CAPTIVE):
             cnt += 1
             h = _holder(P, n, sh)
@@ -1252,7 +1442,7 @@ def nuts(report=True):
                 issues.append("к гайке %s не подлезть рожковым ключом" % label(n))
     # болты головкой в шестигранном гнезде: без натяга и не проворачиваются
     for n, h in BOLTS_HEX:
-        if n not in P or h not in P:
+        if n not in P or h not in P or not mine(0):
             continue
         cnt += 1
         sh, hs = P[n], P[h]
@@ -1264,8 +1454,15 @@ def nuts(report=True):
         r.rotate(pl.Base, pl.Rotation.multVec(V(0, 0, 1)), 20.0)
         if hs.common(r).Volume < 0.5:
             issues.append("болт %s проворачивается в %s — нет шестигранного гнезда" % (label(n), h))
+    st = dict(n=cnt, issues=issues)
+    SHARD_OUT["nuts"] = st
+    return report_nuts([st], report)
+
+
+def report_nuts(sts, report=True):
+    issues = [i for st in sts for i in st["issues"]]
     if report:
-        print("NUTS: гаек %d, замечаний %d" % (cnt, len(issues)))
+        print("NUTS: гаек %d, замечаний %d" % (sum(st["n"] for st in sts), len(issues)))
         for i in issues:
             print("   !!", i)
     return issues
@@ -1293,6 +1490,12 @@ RUB_PAIRS = [
                  "CAM_SvScr", "CAM_HeadScr1", "CAM_HeadScr2"]),
     ("CAM_HubCap", ["CAM_Mast"]),
     ("CAM_Boom", ["CAM_AxBolt", "CAM_SpTop", "CAM_Mast"]),
+    # датчики Холла: шкив и магнит идут над хомутом / под ним (грани плоские —
+    # зазор по высоте один при любом угле)
+    ("Body003", ["EL_HallBr1", "EL_Hall1", "EL_HallScr1", "EL_HallNut1"]),
+    ("EL_MagS", ["EL_HallBr1", "EL_Hall1"]),
+    ("Body_Pulley2", ["EL_HallBr2", "EL_Hall2", "EL_HallScr2", "EL_HallNut2"]),
+    ("EL_MagL", ["EL_HallBr2", "EL_Hall2"]),
 ]
 
 
@@ -1364,7 +1567,7 @@ MASS_FIXED = {"Body": 280.0, "Body001": 280.0, "EF_ServoZ": 9.0, "CR_ServoR": 9.
               "EL_Hall1": 1.0, "EL_Hall2": 1.0, "EL_MagS": 0.1, "EL_MagL": 0.1}
 RHO = [(("FR_Base", "FR_Plate"), 0.65),              # фанера берёзовая
        (("FR_Std", "EL_PcbStd"), 8.5),                # латунные стойки
-       (("EL_HallPost", "EL_HallBr"), 1.24 * 0.6),
+       (("EL_HallBr",), 1.24 * 0.6),
        (("FR_Column", "CAM_Plug", "CAM_Head", "CAM_Hub", "CAM_Bracket",
          "CAM_GearSv", "EF_Bracket", "CR_Carriage", "Body003", "Body_Pulley2",
          "Body_Cap", "Body_Elbow", "Body_RodJoint", "Body_Rod", "EF_BracketCap", "CR_Gear",
@@ -1457,6 +1660,9 @@ def run(names=None, log=None):
         sys.stdout = fh
     res = {}
     _AXI_MEMO.clear()
+    _PAIR_MEMO.clear()
+    _SOLIDS_MEMO.clear()
+    _ZONE_MEMO.clear()
     try:
         for f in funcs:
             t = time.time()
@@ -1480,6 +1686,178 @@ def run(names=None, log=None):
 
 def run_all():
     return run()
+
+
+# ---------------------------------------------------------------------------
+# Параллельный прогон: копия документа + несколько FreeCADCmd
+# ---------------------------------------------------------------------------
+ORDER = ["static", "bearings", "rubbing", "gears", "tz", "park", "cam", "sweep", "sweep_cells",
+         "screws", "nuts", "mass"]
+# на сколько шардов резать раздел (остальные — целиком в одном процессе)
+SHARDS = {"park": 4, "nuts": 3, "sweep_cells": 2, "sweep": 2}
+REPORTS = {"sweep": "report_sweep", "sweep_cells": "report_sweep_cells", "park": "report_park",
+           "screws": "report_screws", "nuts": "report_nuts"}
+# процессорное время раздела целиком в одном процессе, с (замер 2026-12-08) —
+# самые долгие задания запускаются первыми
+COST = {"park": 200, "nuts": 131, "cam": 75, "rubbing": 46, "sweep_cells": 42, "gears": 33,
+        "static": 27, "mass": 27, "sweep": 22, "tz": 13, "screws": 8, "bearings": 0}
+
+
+def _here():
+    try:
+        return os.path.dirname(os.path.abspath(__file__))
+    except NameError:
+        return os.path.dirname(os.path.abspath(D().FileName))
+
+
+def _phys_cores():
+    try:
+        cores = set()
+        phys = core = None
+        for line in open("/proc/cpuinfo"):
+            if line.startswith("physical id"):
+                phys = line.split(":")[1].strip()
+            elif line.startswith("core id"):
+                core = line.split(":")[1].strip()
+                cores.add((phys, core))
+        if cores:
+            return len(cores)
+    except Exception:
+        pass
+    return max(1, (os.cpu_count() or 2) // 2)
+
+
+def _freecadcmd():
+    import shutil
+    c = os.path.join(App.getHomePath(), "bin", "FreeCADCmd")
+    if os.path.exists(c):
+        return [c]
+    for n in ("FreeCADCmd", "freecadcmd", "freecad.cmd"):
+        w = shutil.which(n)
+        if w:
+            return [w]
+    raise RuntimeError("не найден FreeCADCmd")
+
+
+_WORKER = """
+import os, sys, json, io, traceback
+import FreeCAD as App
+App.openDocument(os.environ["PROVERKA_DOC"])
+src = os.environ["PROVERKA_SRC"]
+ns = {"__name__": "proverka_worker", "__file__": src}
+exec(compile(io.open(src, encoding="utf-8").read(), src, "exec"), ns)
+ns["worker"](os.environ["PROVERKA_JOB"], os.environ["PROVERKA_OUT"])
+"""
+
+
+def worker(job, out):
+    """Один раздел (или его шард) в отдельном процессе: вывод и итоги — в JSON."""
+    import io, json, sys, time, traceback
+    global SHARD
+    name, k, n = job.split(":")
+    SHARD = (int(k), int(n))
+    buf = io.StringIO()
+    old = sys.stdout
+    sys.stdout = buf
+    t = time.time()
+    try:
+        res = globals()[name](report=(n == "1"))
+        err = None
+    except Exception:
+        res, err = ["ОШИБКА выполнения"], traceback.format_exc()
+    finally:
+        sys.stdout = old
+    with io.open(out, "w", encoding="utf-8") as f:
+        json.dump(dict(issues=res, text=buf.getvalue(), err=err, stats=SHARD_OUT.get(name),
+                       sec=time.time() - t), f, ensure_ascii=False)
+
+
+def run_par(names=None, log=None, jobs=None):
+    """Как run(), но разделы (тяжёлые — частями, SHARDS) считаются
+    одновременно в нескольких FreeCADCmd по копии документа. Отчёт тот же,
+    в том же порядке; пишется в log, в конце — строка ГОТОВО.
+    Из GUI тоже работает: документ сохраняется копией в .work/par/."""
+    import io, json, subprocess, sys, time
+    t0 = time.time()
+    names = [n for n in ORDER if not names or n in names]
+    here = _here()
+    wd = os.path.join(here, ".work", "par")
+    os.makedirs(wd, exist_ok=True)
+    docf = os.path.join(wd, DOCN + ".FCStd")
+    D().saveCopy(docf)
+    src = os.path.join(wd, "proverka_src.py")
+    with io.open(src, "w", encoding="utf-8") as f:
+        f.write(io.open(os.path.join(here, "proverka_etz.FCMacro"), encoding="utf-8").read())
+    wpy = os.path.join(wd, "worker.py")
+    with io.open(wpy, "w", encoding="utf-8") as f:
+        f.write(_WORKER)
+    todo = []
+    for nm in names:
+        n = SHARDS.get(nm, 1)
+        todo += ["%s:%d:%d" % (nm, k, n) for k in range(n)]
+    # самые долгие задания — первыми
+    todo.sort(key=lambda j: -COST.get(j.split(":")[0], 100) / float(j.split(":")[2]))
+    # по числу ФИЗИЧЕСКИХ ядер: на 8 ядрах / 16 потоках 15 процессов шли
+    # каждый в 3-4 раза медленнее (cam 337 с против 75) — итог дольше
+    jobs = jobs or max(1, min(len(todo), _phys_cores()))
+    cmd = _freecadcmd()
+    fh = io.open(log, "w", encoding="utf-8", buffering=1) if log else None
+    out = fh.write if fh else sys.stdout.write
+    out("параллельный прогон: %d заданий в %d процессах\n" % (len(todo), jobs))
+    run_, done = {}, {}
+    queue = list(todo)
+    while queue or run_:
+        while queue and len(run_) < jobs:
+            j = queue.pop(0)
+            of = os.path.join(wd, j.replace(":", "_") + ".json")
+            if os.path.exists(of):
+                os.remove(of)
+            env = dict(os.environ, PROVERKA_DOC=docf, PROVERKA_SRC=src, PROVERKA_JOB=j, PROVERKA_OUT=of)
+            lf = open(os.path.join(wd, j.replace(":", "_") + ".log"), "w")
+            run_[j] = (subprocess.Popen(cmd + [wpy], env=env, cwd=wd, stdout=lf, stderr=subprocess.STDOUT), of, lf)
+        for j, (pr, of, lf) in list(run_.items()):
+            if pr.poll() is None:
+                continue
+            lf.close()
+            del run_[j]
+            try:
+                done[j] = json.load(io.open(of, encoding="utf-8"))
+            except Exception:
+                done[j] = dict(issues=["процесс упал (код %s), см. %s" % (pr.returncode, lf.name)],
+                               text="", err=None, stats=None, sec=0)
+            out("  %-16s %4.0f с\n" % (j, done[j]["sec"]))
+        time.sleep(0.2)
+    out("\n")
+    res = {}
+    for nm in names:
+        parts_ = [done[j] for j in todo if j.split(":")[0] == nm]
+        if len(parts_) == 1:
+            out(parts_[0]["text"])
+            res[nm] = parts_[0]["issues"]
+        else:
+            bad = [p_ for p_ in parts_ if p_["stats"] is None]
+            if bad:
+                res[nm] = [i for p_ in bad for i in p_["issues"]]
+                out("%s: ОШИБКА в шарде\n" % nm.upper())
+            else:
+                buf = io.StringIO()
+                old = sys.stdout
+                sys.stdout = buf
+                try:
+                    res[nm] = globals()[REPORTS[nm]]([p_["stats"] for p_ in parts_])
+                finally:
+                    sys.stdout = old
+                out(buf.getvalue())
+        for p_ in parts_:
+            if p_.get("err"):
+                out(p_["err"])
+        out("   (%s: %.0f с процессорного времени)\n" % (nm, sum(p_["sec"] for p_ in parts_)))
+    out("\nИТОГ: " + ", ".join("%s %s" % (k, "OK" if not v else "%d замеч." % len(v))
+                               for k, v in res.items()) + "\n")
+    out("всего %.0f с\nГОТОВО\n" % (time.time() - t0))
+    if fh:
+        fh.close()
+    return res
 
 
 if __name__ == "__main__":
