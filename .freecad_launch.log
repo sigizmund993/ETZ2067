@@ -1,279 +1,37 @@
 Qt: Session management error: Could not open network socket
-Document with the UUID '9017cb3f-be43-4d78-a38d-a11a1060a505' already exists, change to 'ccef571e-006f-42bb-a9e8-73f34abf76be'
-MCP RPC: GUI task raised AttributeError: module 'FreeCADGui' has no attribute 'MainWindow'
+MCP RPC: GUI task raised AttributeError: 'NoneType' object has no attribute 'activeView'
 Traceback (most recent call last):
   File "/home/semen/.var/app/org.freecad.FreeCAD/data/FreeCAD/v1-1/Mod/FreeCADMCP/./rpc_server/gui_dispatch.py", line 297, in _wrapped
     res = task()
   File "/home/semen/.var/app/org.freecad.FreeCAD/data/FreeCAD/v1-1/Mod/FreeCADMCP/./rpc_server/rpc_server.py", line 386, in task
     exec(code, _EXEC_NAMESPACE)
     ~~~~^^^^^^^^^^^^^^^^^^^^^^^
-  File "<string>", line 8, in <module>
-AttributeError: module 'FreeCADGui' has no attribute 'MainWindow'. Did you mean: 'getMainWindow'?
-Error executing Python code: AttributeError: module 'FreeCADGui' has no attribute 'MainWindow'
+  File "<string>", line 11, in <module>
+  File "/home/semen/ETZ2067/shkiv_param.FCMacro", line 1866, in <module>
+    main()
+    ~~~~^^
+  File "/home/semen/ETZ2067/shkiv_param.FCMacro", line 1861, in main
+    Gui.activeDocument().activeView().viewIsometric()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'activeView'
+Error executing Python code: AttributeError: 'NoneType' object has no attribute 'activeView'
 --- code ---
-import FreeCAD as App
-import FreeCADGui as Gui
-
-print('Documents:', App.listDocuments())
-print('ActiveDocument:', App.ActiveDocument.Name if App.ActiveDocument else None)
-ad = Gui.ActiveDocument
-print('Gui.ActiveDocument:', ad.Document.Name if ad else None)
-print('Views:', [v.Document.Name for v in Gui.MainWindow.findChildren(Gui.MDIView)] if hasattr(Gui.MainWindow, 'findChildren') else 'n/a')
-print('mdiActiveView:', Gui.getMainWindow().activeWindow())
-doc = App.getDocument('ETZ_Poligon')
-g = doc.getObject('Poligon')
-print('Poligon child vis sample:', g.Group[0].Name, g.Group[0].ViewObject.Visibility)
-
---- end ---
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Delete: Selection not restricted to one sketch and its subelements
-Error executing Python code: {'success': False, 'error': "GUI dispatch gave up after 90.0s waiting for 'execute_code' to start (queue_timeout=90s) (GUI thread is not processing tasks: mouse buttons held (3D navigation drag); 1 task(s) queued)"}
---- code ---
-import FreeCADGui as Gui
-gd = Gui.ActiveDocument
-gd.resetEdit()
-App.ActiveDocument.recompute()
-print("In edit now:", gd.getInEdit())
-
---- end ---
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: type of along extrusion is not supported.
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Extrusion: end face of tapered along extrusion is empty
-This means most probably that the along taper angle is too large or small.
-Error executing Python code: {'success': False, 'error': "GUI dispatch gave up after 90.0s waiting for 'execute_code' to start (queue_timeout=90s) (GUI thread is not processing tasks: mouse buttons held (3D navigation drag); 1 task(s) queued)"}
---- code ---
-import FreeCADGui as Gui
+import time, io, sys
+doc = App.getDocument('ETZ_Robot')
+App.setActiveDocument('ETZ_Robot')
+vs = doc.getObject('Drive')
+for k, v in dict(BeltLength=280, BeltLength2=280, ShaftHoleD=14, ShaftHoleD2=14,
+                 SpacerID=8.2, SpacerWall=1.9, LeverAngle=-90, Tube2Angle=90, RodThk=4, RodWall=2.5).items():
+    setattr(vs, k, v)
+t = time.time()
+buf = io.StringIO(); old = sys.stdout; sys.stdout = buf
 try:
-    from PySide import QtGui, QtCore
-    QDock = QtGui.QDockWidget
-except Exception:
-    from PySide6 import QtWidgets; QDock = QtWidgets.QDockWidget
-mw = Gui.getMainWindow()
-for d in mw.findChildren(QDock):
-    print(repr(d.objectName()), repr(d.windowTitle()), "visible:", d.isVisible(), "floating:", d.isFloating(), "geom:", d.geometry())
-print(App.Version()[:3])
-
+    exec(compile(open('/home/semen/ETZ2067/shkiv_param.FCMacro', encoding='utf-8').read(),
+                 '/home/semen/ETZ2067/shkiv_param.FCMacro', 'exec'), {'__name__': '__main__'})
+finally:
+    sys.stdout = old
+print(buf.getvalue())
+print('time %.0f s' % (time.time() - t))
+print([(o.Name, o.State) for o in doc.Objects if 'Invalid' in o.State or 'Touched' in o.State or 'Error' in str(
+...(truncated)
 --- end ---
-PartDesign::Pad: Link(s) to object(s) 'Sketch' go out of the allowed scope 'Pad'. Instead, the linked object(s) reside within 'Assembly'.
-FreeCAD 1.1.3, Libs: 1.1.3R44987 (Git)
-(C) 2001-2011 FreeCAD contributors
-FreeCAD is free and open-source software licensed under the terms of LGPL2+ license.
-
-[MCP] Auto-start: RPC Server started at 127.0.0.1:9875 (PID 2).
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-DEBUG: Workbench history_wb activated.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
-\\\Python code executed successfully.
-Python code executed successfully.
-Python code executed successfully.
