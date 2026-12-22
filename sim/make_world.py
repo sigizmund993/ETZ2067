@@ -52,7 +52,7 @@ def world(checkers, off=(0, 0, 0), cam=True, title="ETZ"):
         Z["shaft"][0] / 1000, Z["shaft"][1] / 1000, meshes("base"), hinge("shoulder", (0, 0, 0), "0 0 1", sh, 1.6, P[0]), hinge("lever", (0, 0, 0), "0 0 1", lv, 1.6, t2 - math.pi),
         hinge("boom", (bx, by, 0), "0 0 1", bm, .3, math.radians(Z["camstow"])), bo, phys("base"))
     o = ['#VRML_SIM R2025a utf8', 'WorldInfo { title "%s" basicTimeStep 4 lineScale 0.05 contactProperties [ ContactProperties { material1 "ply" coulombFriction [0.35] } ContactProperties { material1 "cup" coulombFriction [0.8] softCFM 0.1 bounce 0 } ContactProperties { bounce 0 softCFM 0.0002 } ] }' % title,
-         'Viewpoint { orientation -0.28 0.32 0.905 2.25 position 0.95 -0.42 0.62 fieldOfView 0.65 near 0.01 }',
+         'Viewpoint { orientation -0.2144 0.0764 0.9738 2.4732 position 1.12 -0.42 0.62 fieldOfView 0.95 near 0.01 }',
          'Background { skyColor [ 0.55 0.57 0.6 ] luminosity 0.9 }',
          'DirectionalLight { direction -0.4 0.5 -1 intensity 2.2 castShadows TRUE ambientIntensity 0.4 }', 'DirectionalLight { direction 0.6 -0.2 -1 intensity 1.0 }',
          'Solid { translation 0.3 0.25 -0.02 name "stol" children [ Shape { appearance PBRAppearance { baseColor 0.55 0.55 0.55 roughness 0.8 metalness 0 } geometry DEF T Box { size 0.9 0.8 0.04 } } ] boundingObject USE T }']

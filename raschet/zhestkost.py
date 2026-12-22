@@ -66,7 +66,7 @@ mm=1e-3
 def robot(new, q2=90.):
     f=Frame(); big=1e9
     # фанера 6 мм на столе + 4 винта: круглая подошва на пластине
-    a=(24 if new else 18)*mm; Dp=8e9*(6*mm)**3/12/(1-.09)
+    a=(23 if new else 18)*mm; Dp=8e9*(6*mm)**3/12/(1-.09)
     krb=4*pi*Dp/(np.log(110*mm/a)-.5); f.node("base",(0,0,0)); f.ground("base",(5e6,5e6,5e6),(krb,krb,krb*2))
     col=30*mm if new else 24*mm
     f.node("col",(0,0,14.5*mm)); f.beam("base","col",PET[0],tube(col,8.4*mm),PET[1])
@@ -74,11 +74,11 @@ def robot(new, q2=90.):
     def shaft(sleeve):
         A,I,J=tube((6.83 if new else 8)*mm,0); a2,i2,j2=tube(12*mm,8.1*mm)
         r=(AL if sleeve and new else PET)[0]/ST[0]; return A+r*a2,I+r*i2,J+r*j2
-    zs=[17,39,53] if not new else [20.5,47.5,60]          # центры 608: плечо (1/2) и рычаг, над фанерой
+    zs=[20.5,47.5,67]          # центры 608: плечо (BRG_1, BRG_3) и рычаг (BRG_2), над фанерой
     if not new: zs=[20.5,20.6,52]
     prev="col"
     for i,z in enumerate(zs): f.node("s%d"%i,(0,0,z*mm)); f.beam(prev,"s%d"%i,ST[0],shaft(1),ST[1]); prev="s%d"%i
-    ztop=77 if new else 68
+    ztop=100 if new else 68      # верх соединительной гайки M8x24
     f.node("nut",(0,0,ztop*mm)); f.beam(prev,"nut",ST[0],shaft(1),ST[1])
     # --- плечо
     zt=36*mm
@@ -96,7 +96,7 @@ def robot(new, q2=90.):
     f.node("t0",(30*mm,0,zt)); f.beam("hub","t0",PET[0],(3e-4,1.6e-8,3e-8),PET[1])
     f.node("t1",(xe-13*mm,0,zt)); f.beam("t0","t1",AL[0],sec,AL[1])
     f.node("el1",(P,0,zt)); f.beam("t1","el1",PET[0],(3.3e-4,1.2e-8,2e-8),PET[1]); f.mass("el1",(.022+.028) if new else .022)
-    z2=(64 if new else 53)*mm
+    z2=(69 if new else 53)*mm
     f.node("el2",(P,0,z2)); f.node("el1b",(P,0,zt))
     kr_el=2*kax*(7.5*mm)**2/2+ kax*2*(5.25*mm)**2 if new else 1.2e6*(3.4*mm)**2/2
     f.spring("el1","el1b",(krad,krad,kax),(kr_el,kr_el,1e-6)); f.beam("el1b","el2",PET[0] if not new else 12e9,tube(20*mm,8*mm)); f.mass("el2",.032+(.018 if new else .003))
@@ -109,7 +109,7 @@ def robot(new, q2=90.):
     EA=1.8e9*(8*4+(3*5 if new else 0))*1e-6; krod=EA/.1755*(50*mm*max(.5,s))**2
     f.ground("el2",(0,0,0),(0,0,1/(1/krod+1/kbelt)))
     # --- мачта
-    H=260*mm; zc=ztop*mm
+    H=(218 if new else 260)*mm; zc=ztop*mm    # мачта: труба L213 + шайбы; шпилька насквозь
     f.node("m0",(0,0,zc+9*mm))
     if new:
         Am,Im,Jm=tube(16*mm,13*mm); a2,i2,j2=tube(6.83*mm,0); n=ST[0]/AL[0]

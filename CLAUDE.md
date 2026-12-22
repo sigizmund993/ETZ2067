@@ -262,6 +262,25 @@ Claude Desktop (это НЕ обычный open-source Claude Desktop — вну
   Проверка ускорена: кэш пар по взаимному положению, кэш зон парковки,
   параллельный `run_par` — полный прогон ~30 мин -> ~2.5 мин.
 
+- **2026-12-23, ветка `etz-dorabotka`.** Доработка на жёсткость, сборку и вид; отчёт — `docs/OTCHET.md`,
+  сборка по шагам — `docs/SBORKA.md`, корзины — `docs/KORZINY.md`. **Где разделы ниже расходятся с этим
+  пунктом, верен он** (они описывают прежнюю конструкцию):
+  - плечо: 2x 608 с разносом (`BRG_1` z 16, `BRG_3` z 43), ступень 2 поднята на 15 мм (`SpacerGap` 17);
+    локоть: 2x 608 и ось M8x30 ISO 7380 вместо 623ZZ и M3x12; всего 5 шт 608;
+  - вал: болт DIN 931 M8x80 **снизу** (головка в шестигранном гнезде колонны, ставится до фанеры), сверху
+    соединительная гайка M8x24 DIN 6334, в ней шпилька M8 L238 — ею стянута мачта Ø16x1.5 L213 **на оси
+    шкивов** (прежней мачты в углу фанеры и `CAM_Foot` нет);
+  - консоль L190, в рабочем положении — упор: винт M3x12 + магнит 6x3; `CamStow` 95°, `CamWork` 12.26°;
+  - плита 2 — на стойках M3x30 + M3x25; пульт `FR_Pult` (останов 16 мм, KCD11); прорези под стяжки;
+    основание 341 x 337;
+  - `dekor_etz.FCMacro` — стиль «Техно» (чёрный + оранжевый, соты, шкала, кожух мотора, **без надписей** — решение
+    пользователя). Порядок макросов: `shkiv_param` -> `uzly_etz` -> `elektronika_etz` -> `dekor_etz`;
+  - `raschet/zhestkost.py` — прогиб, люфты, частоты, дрожание камеры (было/стало в `zhestkost.json`);
+  - `sim/` — Webots R2025a: `zapusk.sh СЦЕНА dx dy поворот seed ошибки`, `seriya.sh`, `itog.py`. Сетки и `zvenya.json`
+    выгружает `export_webots.py` — после правки модели прогнать заново. Webots виснет при загрузке мира при
+    отдельных положениях листа, `zapusk.sh` повторяет с поворотом +0.1°. `ETZ_FILM=папка` пишет кадры;
+  - `print/orca/nabor.py` — 39 печатных деталей, 5 столов (K1C + P1S), `print/fanera/*.dxf` — контуры плит.
+
 ## Известные нюансы / грабли на будущее
 
 - Flatpak FreeCAD: **не используй `/tmp`** для файлов, которыми обмениваешься
@@ -1427,3 +1446,15 @@ R `HALL_R` = 25.7; зазор датчик/хомут — магнит 3x1 `HC_G
 клея, выводы наружу в канавке, кабель — стяжкой вокруг полки/стойки.
 В `proverka_etz` хомуты — в `STEPS` (34 и 93), `SCREWS_SERVICE`,
 `NUTS_CAPTIVE`, `RUB_PAIRS`.
+
+## Машина с 2026-12-22: `/home/semen/Vsosh2067/ETZ2067`
+
+- FreeCAD 1.1.4 — flatpak. Headless: `flatpak run --command=FreeCADCmd org.freecad.FreeCAD script.py`, в конце скрипта
+  `sys.stdout.flush(); os._exit(0)`. Flatpak-программы не видят `/tmp` — временное класть в `.work/`.
+- **Сохранение из FreeCADCmd выбрасывает GuiDocument** (цвета, видимость). Финальную пересборку делать в GUI:
+  `flatpak run org.freecad.FreeCAD script.py`, в скрипте — `QTimer`, четыре макроса, `Gui.runCommand("Std_Save", 0)`; ~1.5 мин.
+- OrcaSlicer 2.5.4 — flatpak `com.orcaslicer.OrcaSlicer`. Системные профили там упакованы (`*.opc`), `flatten.py` их не
+  прочтёт: брать JSON из `print/orca/` или из `~/Applications/CrealityPrint/resources/profiles`. Для P1S нужен
+  `--curr-bed-type "Textured PEI Plate"`, иначе PETG «не совместим со столом».
+- `scipy.ndimage.binary_dilation(iterations=0)` расширяет до упора, а не «ни разу».
+- KiCad — flatpak; `.mcp.json` указывает на пути прежней машины (`/home/fedoz/...`), поэтому kicad-MCP не стартует.

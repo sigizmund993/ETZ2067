@@ -40,3 +40,6 @@ sim/itogi/
 sim/**/__pycache__/
 __pycache__/
 sim/worlds/.start.lock
+
+# G-code столов: он же лежит внутри 3MF
+print/stoly/*.gcode
