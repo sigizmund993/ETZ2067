@@ -170,15 +170,25 @@ Z_STROKE = math.pi * GEAR_M * ZP_TEETH / 2.0       # 180° серво: pi * r
 
 # --- камера на откидной консоли ---
 SHEET_C = (475.0, 250.0)          # центр листа А4 на полигоне (ETZ_poligon)
-MAST_D, MAST_T, MAST_L = 16.0, 1.5, 260.0          # мачта: Al труба Ø16x1.5 x 260 на оси шкивов (голова на любой высоте)
-PLUG_R, PLUG_FL, PLUG_SPIG = 11.0, 9.0, 25.0       # пробка мачты: фланец R11 x 9 (гайка M8 внутри), хвостовик 25 в трубу
-PLUG_ENGAGE = 6.0                                  # резьба болта вала в гайке пробки, не меньше
+MAST_D, MAST_T, MAST_L = 16.0, 1.5, 213.0          # мачта: Al труба Ø16x1.5 на оси шкивов, стянута шпилькой M8 насквозь
+COUP_H = 24.0                                      # соединительная гайка M8 DIN 6334 (под ключ 13): болт вала + шпилька мачты
+COUP_ENGAGE = 8.0                                  # резьба болта и шпильки в ней, не меньше
+W24_D, W24_S = 24.0, 2.0                           # шайба M8 DIN 9021: торцы мачты
+CEN_H = 15.0                                       # центрирующие втулки шпильки в мачте (печать)
+SLEEVE_DROP = 10.0                                 # верх хомута головы ниже ступицы: над ним гайка шпильки
+MAG_D, MAG_H = 6.0, 3.0                            # магнит упора консоли
 CAM_OFF = 30.0                    # ось консоли вынесена вбок от оси мачты
 HUB_HL, HUB_HW = 19.0, 11.5       # хомут консоли на ступице: полудлина, полуширина
 HUB_SY, HUB_SX = 7.8, 13.5        # винты хомута консоли: от оси трубы поперёк / вдоль
 HUB_CAP = 8.0                     # крышка хомута консоли над осью трубы
 HUB_GAP = 0.3                     # зазор крышка — седло: есть что затягивать
 SLEEVE_H = 40.0                   # хомут головы на мачте
+# стяжки (2.5 мм) сквозь пазы фанеры: (x0, x1, y, верх над фанерой) — АКБ, помпа, клапан
+TIES = ((-170.0, -112.0, -96.0, 21.0), (-170.0, -112.0, -45.0, 21.0), (-105.0, -78.0, -60.0, 27.0),
+        (-106.0, -76.0, -118.5, 26.0))
+# пульт: кнопка останова 16 мм и клавишный выключатель (x0, x1, y0, y1, высота над фанерой)
+PULT = (-100.0, -66.0, -204.0, -152.0, 48.0)
+PULT_SCR = ((-93.0, -178.0), (-73.0, -178.0))
 BOOM_D, BOOM_T = 10.0, 1.0                         # консоль: Al труба Ø10x1 (как рука)
 CAM_GEAR_HUB, CAM_GEAR_SV = 26, 13                 # z26 на ступице <- z13 на SG90 (i = 2, как поворот захвата)
 CAM_PCB, CAM_HOLE = 38.0, 34.0    # плата USB-камеры 38x38, крепёж M2 по 34x34
@@ -298,10 +308,13 @@ def hex_bolt(m, L):
     return hexagon(M8_HEAD_S, -M8_HEAD_K, 0.0, rot=90.0).fuse(cyl(m["d"] / 2.0, -0.01, L)).removeSplitter()
 
 
+STD_PAIR = {}      # длина составной стойки -> (ВВ, ВН)
+
+
 def shaft_nut_top(d):
-    """Верх гайки, стягивающей стопку вала сверху (на ней — пробка мачты камеры)."""
+    """Верх соединительной гайки, стягивающей стопку вала (на ней стоит мачта камеры)."""
     zt = d.BeltPlaneZ.Value - d.FlangeThk.Value + d.BrgZ2.Value + d.BrgW2.Value
-    return zt + 4.0 + WASH8_S + M8["nut_m"]
+    return zt + 4.0 + WASH8_S + COUP_H
 
 
 # латунная стойка M3 «мама-мама» и шайба DIN 125
@@ -523,8 +536,8 @@ def build_frame(doc, d, e):
         base = base.fuse(rear).removeSplitter()
     foot_t = 7.0                                           # подошва стойки вала: вставка 5 + 2
     col_r = 12.0
-    col_f = 17.0                                           # полуширина подошвы стойки вала
-    col_ins = [(S.x + sx * 12.0, S.y + sy * 12.0) for sx in (-1, 1) for sy in (-1, 1)]
+    col_f = 23.0                                           # полуширина подошвы: держит момент вылета руки
+    col_ins = [(S.x + sx * 18.0, S.y + sy * 18.0) for sx in (-1, 1) for sy in (-1, 1)]
 
     # --- стойки плит: покупные латунные шестигранные M3 «мама-мама»
     #     (под ключ 5.5) стандартной длины; недостающее до плиты добирают
@@ -538,11 +551,17 @@ def build_frame(doc, d, e):
     stB = [V(-20.0, 30.0, 0), V(-20.0, 74.0, 0), V(12.0, 74.0, 0), V(41.0, 59.0, 0)]
 
     def stack(h):
-        """Стойка стандартной длины + 0..2 шайбы 0.5 под ней — ровно h."""
+        """Стойка стандартной длины (или две, ВВ + ВН, одна в другой) +
+        0..2 шайбы 0.5 под ней — ровно h."""
         for L in sorted(STD_L, reverse=True):
             n = int(round((h - L) / WASH_S))
             if 0 <= n <= 2 and abs(h - L - n * WASH_S) < 0.01:
                 return L, n
+        for n in (0, 1, 2):
+            for L in (30, 35, 40, 25):
+                if any(abs(h - n * WASH_S - L - L2) < 0.01 for L2 in (15, 20, 25, 30)):
+                    STD_PAIR[int(round(h - n * WASH_S))] = (L, int(round(h - n * WASH_S - L)))
+                    return int(round(h - n * WASH_S)), n
         raise RuntimeError("стойка %.2f мм: не набирается из стандартных длин" % h)
 
     def screw_len(need):
@@ -556,16 +575,19 @@ def build_frame(doc, d, e):
 
     # вал M8: болт DIN 931 СНИЗУ, головкой в шестигранном гнезде на дне
     # колонны (снизу гнездо закрывает фанера) — болт не проворачивается.
-    # Стопку стягивает гайка сверху, а на конец болта над ней навинчена
-    # пробка мачты камеры: момент от мачты уходит через головку в колонну,
-    # а не в затяжку стопки. Длина — самая короткая стандартная, при
-    # которой резьба над гайкой стопки входит в гайку пробки на PLUG_ENGAGE
+    # Стопку стягивает СОЕДИНИТЕЛЬНАЯ гайка M8x24 сверху; в неё же ввёрнута
+    # шпилька, которая насквозь стягивает мачту камеры: от фанеры до головы
+    # камеры — сплошной металл без пластика и люфта. Длина болта — самая
+    # короткая стандартная с резьбой в гайке не меньше COUP_ENGAGE
     z_hb = top + M8_HEAD_K + 0.4                          # опорная грань головки — потолок гнезда
     z_nt = shaft_nut_top(d)
-    bolt_L = next((L for L in (60, 65, 70, 75, 80, 90, 100) if z_hb + L >= z_nt + PLUG_ENGAGE), None)
+    z_co = z_nt - COUP_H                                  # низ соединительной гайки
+    bolt_L = next((L for L in (60, 65, 70, 75, 80, 90, 100) if z_hb + L >= z_co + COUP_ENGAGE), None)
     if bolt_L is None:
         raise RuntimeError("вал M8: болта нужной длины нет")
-    if z_hb + bolt_L - M8_THREAD > z_nt - M8["nut_m"]:
+    if z_hb + bolt_L > z_nt - COUP_ENGAGE:
+        raise RuntimeError("вал M8x%d: шпильке мачты не хватает резьбы в гайке" % bolt_L)
+    if z_hb + bolt_L - M8_THREAD > z_co:
         raise RuntimeError("вал M8x%d: резьба кончается выше гайки стопки" % bolt_L)
     if col_top - z_hb < 4.0:
         raise RuntimeError("вал M8: над головкой болта меньше 4 мм пластика колонны")
@@ -577,12 +599,18 @@ def build_frame(doc, d, e):
     feat(doc, part, "FR_Column", "Стойка_вала_печать", col.removeSplitter(), PLA)
 
     # фанера: отверстия под потайные винты (зенковка снизу)
-    csk_pts = col_ins + [(p.x, p.y) for p, _, _, _, _, _ in stands]
+    csk_pts = col_ins + [(p.x, p.y) for p, _, _, _, _, _ in stands] + list(PULT_SCR)
     pcuts = []
     for x, y in csk_pts:
         pcuts += [cyl(M3["hole"] / 2.0, fl - 1, top + 1, x, y),
                   cyl(CSK_DK / 2.0 + 0.2, fl - 1, fl + CSK_SINK, x, y),
                   Part.makeCone(CSK_DK / 2.0 + 0.2, M3["hole"] / 2.0, CSK_K, V(x, y, fl + CSK_SINK))]
+    # пазы под кабельные стяжки; снизу между ними канавка 2 — стяжка не
+    # выступает под фанеру, на полигоне робот стоит гладким низом
+    for x0, x1, y, _ in TIES:
+        pcuts += [box(x0 - 3.2, x0 - 0.6, y - 2.0, y + 2.0, fl - 1, top + 1),
+                  box(x1 + 0.6, x1 + 3.2, y - 2.0, y + 2.0, fl - 1, top + 1),
+                  box(x0 - 3.2, x1 + 3.2, y - 2.0, y + 2.0, fl - 1, fl + 2.0)]
     base = soften(base, 1.5, (top,), "основание").cut(pcuts).removeSplitter()
     feat(doc, part, "FR_Base", "Основание_фанера_6мм", base, PLY)
     down = App.Rotation(V(1, 0, 0), 180)
@@ -591,6 +619,28 @@ def build_frame(doc, d, e):
                  tube(INSERT_D / 2.0, 1.5, 0, INSERT_L), (0.80, 0.62, 0.20))
         o.Placement.Base = V(x, y, top)
         o = feat(doc, part, "FR_BaseScr%d" % (i + 1), "Винт_осн_M3x%d_ISO10642_%d" % (CSK_L, i + 1),
+                 csk_screw(M3, CSK_L), DARK)
+        o.Placement = App.Placement(V(x, y, fl + CSK_SINK), down)
+
+    # пульт: коробка без дна, на 2 вставках M3x5 и винтах снизу; в крышке —
+    # кнопка останова 16 мм и клавишный выключатель, сзади окно под провода
+    x0, x1, y0, y1, hp = PULT
+    pult = rounded_rect(x0, x1, y0, y1, top, top + hp, 5.0).cut(
+        rounded_rect(x0 + 2.4, x1 - 2.4, y0 + 2.4, y1 - 2.4, top - 1, top + hp - 3.0, 2.8))
+    for x, y in PULT_SCR:                                  # бобышки вставок у боковых стенок
+        b_ = cyl(4.0, top, top + 9.0, x, y)
+        pult = pult.fuse(b_.fuse(box(min(x, x0 + 1 if x < (x0 + x1) / 2 else x), max(x, x1 - 1 if x > (x0 + x1) / 2 else x),
+                                     y - 4.0, y + 4.0, top, top + 9.0)))
+    pult = pult.cut([cyl(INSERT_D / 2.0, top - 1, top + INSERT_L + 0.5, x, y) for x, y in PULT_SCR] +
+                    [cyl(8.1, top + hp - 5, top + hp + 1, (x0 + x1) / 2, y1 - 17.0),
+                     box((x0 + x1) / 2 - 9.7, (x0 + x1) / 2 + 9.7, y0 + 8.0, y0 + 21.2, top + hp - 5, top + hp + 1),
+                     box((x0 + x1) / 2 - 7.0, (x0 + x1) / 2 + 7.0, y1 - 5, y1 + 1, top - 1, top + 10.0)])
+    feat(doc, part, "FR_Pult", "Пульт_печать", soften(pult.removeSplitter(), 1.2, (top + hp,), "пульт"), PLA)
+    for j, (x, y) in enumerate(PULT_SCR):
+        o = feat(doc, part, "FR_BaseInsP%d" % (j + 1), "Вставка_резьбовая_M3x5_пульт_%d" % (j + 1),
+                 tube(INSERT_D / 2.0, 1.5, 0, INSERT_L), (0.80, 0.62, 0.20))
+        o.Placement.Base = V(x, y, top)
+        o = feat(doc, part, "FR_BaseScrP%d" % (j + 1), "Винт_осн_M3x%d_ISO10642_пульт_%d" % (CSK_L, j + 1),
                  csk_screw(M3, CSK_L), DARK)
         o.Placement = App.Placement(V(x, y, fl + CSK_SINK), down)
 
@@ -604,7 +654,8 @@ def build_frame(doc, d, e):
                      tube(WASH_D / 2.0, 1.6, 0, WASH_S), STEEL)
             o.Placement.Base = V(p.x, p.y, top + j * WASH_S)
         sh = hexagon(STD_S, zs, zs + L, p.x, p.y, 90.0).cut(cyl(STD_BORE / 2.0, zs - 1, zs + L + 1, p.x, p.y))
-        feat(doc, part, "FR_Std%s" % tag, "Стойка_латунь_M3x%d_ВВ_плита_%s" % (L, tag), sh, BRASS)
+        feat(doc, part, "FR_Std%s" % tag, ("Стойка_латунь_M3x%d_ВВ_плита_%s" % (L, tag)) if L not in STD_PAIR else
+             "Стойка_латунь_M3x%d_ВВ+M3x%d_ВН_плита_%s" % (STD_PAIR[L] + (tag,)), sh, BRASS)
         k += 1
         Lb = screw_len(e.BaseT.Value - CSK_SINK + nw * WASH_S + STD_THREAD)
         o = feat(doc, part, "FR_BaseScr%d" % k, "Винт_осн_M3x%d_ISO10642_стойка_%s" % (Lb, tag),
@@ -671,8 +722,9 @@ def build_frame(doc, d, e):
     o.Placement.Base = V(S.x, S.y, z_hb)
     feat(doc, part, "FR_ShaftWash", "Шайба_вала_M8_DIN125",
          tube(WASH8_D / 2.0, 4.2, zt + 4.0, zt + 4.0 + WASH8_S, S.x, S.y), STEEL)
-    o = feat(doc, part, "FR_ShaftNut", "Гайка_вала_M8_ISO4032", nut(M8, 90.0), STEEL)
-    o.Placement.Base = V(S.x, S.y, z_nt - M8["nut_m"])
+    o = feat(doc, part, "FR_ShaftNut", "Гайка_соединительная_M8x24_DIN6334",
+             hexagon(M8["nut_s"], 0.0, COUP_H, rot=90.0).cut(cyl(4.0, -1, COUP_H + 1)), STEEL)
+    o.Placement.Base = V(S.x, S.y, z_co)
 
     # --- ремни GT2: огибающая по делительным окружностям ---
     def belt(c1, r1, c2, r2, z0, w):
@@ -964,6 +1016,14 @@ def build_effector(doc, d, e):
 # ---------------------------------------------------------------------------
 # Полигон-ссылка (по ETZ_poligon.FCMacro и п. 2.1-2.2 ЕТЗ)
 # ---------------------------------------------------------------------------
+def hub_stop_y0():
+    return HUB_HW + 2.5             # стойка упора: от ступицы
+
+
+def hub_stop_y1():
+    return HUB_HW + 8.5             # и до наружной грани (в ней вставка)
+
+
 def build_camera(doc, d, e):
     """Камера на откидной консоли (ЕТЗ п. 3.1: до старта и после финиша над
     полем ничего быть не может, поэтому неподвижно висеть над полем она не
@@ -1009,48 +1069,41 @@ def build_camera(doc, d, e):
     zb = fl + e.CamLensH.Value + 33.6                    # ось консоли
     # над осью M5: подшипники 2 x 5 с шагом 13, шайба 1, головка M5 5, зазор 1
     Hb = zb - BOOM_D / 2.0 - 1.0 - B5["d"] - 1.0 - 13.0 - B5["B"]   # низ ступицы
-    zp0 = shaft_nut_top(d)                               # низ пробки — на гайке стопки вала
-    z_floor = zp0 + PLUG_FL                              # низ мачты — на фланце пробки
+    zp0 = shaft_nut_top(d)                               # верх соединительной гайки вала
+    z_floor = zp0 + W24_S                                # низ мачты — на шайбе Ø24
     z_mt = z_floor + MAST_L                              # верх мачты
     z_s1 = Hb - 0.5                                      # верх головы
-    z_s0 = z_s1 - SLEEVE_H                               # низ хомута головы на мачте
-    if z_mt < z_s1:
+    z_st = z_s1 - SLEEVE_DROP                            # верх хомута на мачте
+    z_s0 = z_st - SLEEVE_H                               # низ хомута головы на мачте
+    if z_mt + W24_S + M8["nut_m"] > z_s1 + 0.01:
+        raise RuntimeError("гайка шпильки мачты на z %.1f заденет ступицу консоли (%.1f): MAST_L короче"
+                           % (z_mt + W24_S + M8["nut_m"], z_s1))
+    if z_mt < z_st:
         raise RuntimeError("мачта %g коротка: голова на z %.1f, верх мачты %.1f"
-                           % (MAST_L, z_s1, z_mt))
-    if z_s0 < z_floor + PLUG_SPIG + 5.0:
-        raise RuntimeError("голова камеры опущена до пробки мачты")
+                           % (MAST_L, z_st, z_mt))
+    if z_s0 < z_floor + 30.0:
+        raise RuntimeError("голова камеры опущена до низа мачты")
 
-    # --- пробка мачты на конце болта вала (болт снизу, головкой в гнезде
-    #     колонны, не проворачивается): во фланце снизу запрессована гайка
-    #     M8 — пробку навинчивают на болт и контрят о гайку стопки
-    #     (резьбу — фиксатором средней прочности); хвостовик входит в
-    #     трубу мачты, мачта на поперечном винте M3. Ухо с пазом под
-    #     стяжку — к моторам: кабель камеры уходит назад над шкивами ---
-    zc_p = z_floor + PLUG_SPIG / 2.0                     # поперечный винт мачты
+    # --- мачта: труба зажата между двумя шайбами Ø24 сквозной шпилькой M8,
+    #     ввёрнутой в соединительную гайку вала. Преднатяг держит торец трубы
+    #     прижатым — ни пластика, ни люфта между валом и головой камеры
+    #     (прежняя печатная пробка с хвостовиком качалась на миллиметры) ---
     bolt = doc.getObject("FR_ShaftBolt")
-    tip = bolt.Shape.BoundBox.ZMax
-    plug = cyl(PLUG_R, zp0, z_floor).fuse(cyl(rm - MAST_T - 0.15, z_floor - 0.1, z_floor + PLUG_SPIG))
-    a_back = math.degrees(math.atan2(-d.ArmAxisY.Value, -d.PulleyAxisX.Value))   # на левый мотор
-    ear = box(PLUG_R - 2.0, PLUG_R + 9.0, -4.0, 4.0, zp0, zp0 + 4.0).cut(
-        box(PLUG_R + 3.0, PLUG_R + 6.0, -2.5, 2.5, zp0 - 1, zp0 + 5))        # паз 3 x 5 под стяжку
-    ear.rotate(V(0, 0, 0), V(0, 0, 1), a_back)
-    plug = plug.fuse(ear)
-    plug = plug.cut([hexagon(M8["nut_s"] + 0.3, zp0 - 1, zp0 + M8["nut_m"] + 0.2, 0, 0, 90.0),
-                     cyl(M8["hole"] / 2.0, zp0, tip + 1.0),
-                     Part.makeCylinder(M3["hole"] / 2.0, MAST_D + 2, V(0, -rm - 1, zc_p), V(0, 1, 0))])
-    plug = plug.removeSplitter()
-    plug.translate(P)
-    feat(doc, part, "CAM_Plug", "Пробка_мачты_печать", plug, PLA)
-    o = feat(doc, part, "CAM_PlugNutM8", "Гайка_пробки_M8_ISO4032", nut(M8, 90.0), STEEL)
-    o.Placement.Base = V(P.x, P.y, zp0)
-    o = feat(doc, part, "CAM_PlugScr", "Винт_мачты_M3x20", cap_screw(M3, 20), DARK)
-    o.Placement = App.Placement(P + V(0, rm, zc_p), App.Rotation(V(1, 0, 0), -90))
-    o = feat(doc, part, "CAM_PlugNut", "Гайка_мачты_M3", nut(M3, 0.0), STEEL)
-    o.Placement = App.Placement(P + V(0, -rm - M3["nut_m"] - 0.1, zc_p), App.Rotation(V(1, 0, 0), -90))
-
-    # --- мачта: одна сверловка — под винт пробки, голова держится трением ---
+    z_r0 = bolt.Placement.Base.z + bolt.Shape.BoundBox.ZLength - 5.3 + 0.6     # чуть выше торца болта
+    z_r1 = z_mt + W24_S + M8["nut_m"]
+    rod = cyl(4.0, z_r0, z_r1, P.x, P.y)
+    feat(doc, part, "CAM_Stud", "Шпилька_M8x%.0f_DIN976" % (z_r1 - z_r0), rod, DARK)
+    if zp0 - z_r0 < COUP_ENGAGE:
+        raise RuntimeError("шпилька мачты в гайке только на %.1f" % (zp0 - z_r0))
+    for tag, z0 in (("Lo", zp0), ("Hi", z_mt)):
+        feat(doc, part, "CAM_Wash%s" % tag, "Шайба_M8_DIN9021_мачта_%s" % ("низ" if tag == "Lo" else "верх"),
+             tube(W24_D / 2.0, 4.2, z0, z0 + W24_S, P.x, P.y), STEEL)
+    for tag, z0 in (("Lo", z_floor), ("Hi", z_mt - CEN_H)):
+        feat(doc, part, "CAM_Cen%s" % tag, "Втулка_центровки_мачты_%s_печать" % ("низ" if tag == "Lo" else "верх"),
+             tube(rm - MAST_T - 0.1, 4.15, z0, z0 + CEN_H, P.x, P.y), PLA)
+    o = feat(doc, part, "CAM_StudNut", "Гайка_шпильки_M8_ISO4032", nut(M8, 0.0), STEEL)
+    o.Placement.Base = V(P.x, P.y, z_mt + W24_S)
     m = tube(rm, rm - MAST_T, z_floor, z_mt)
-    m = m.cut(Part.makeCylinder(M3["hole"] / 2.0, 2 * rm + 2, V(0, -rm - 1, zc_p), V(0, 1, 0)))
     m.translate(P)
     feat(doc, part, "CAM_Mast", "Мачта_Al_труба_Ø%gx%g_L%g" % (MAST_D, MAST_T, MAST_L), m, STEEL)
 
@@ -1067,17 +1120,18 @@ def build_camera(doc, d, e):
     sv_pl = App.Placement(C - t_ * SG_AXIS_Y + V(0, 0, z_sv), App.Rotation(V(0, 0, 1), math.degrees(phi)))
     z_h0 = Hb - 16.0                                     # низ бобышки оси
     head = cyl(13.0, z_h0, z_s1).fuse(cyl(3.75, z_s1 - 0.1, Hb))   # буртик под внутр. кольцо
-    beam = box(0, CAM_OFF, -8.0, 8.0, z_h0, z_s1)        # балка к мачте
+    beam = box(0, CAM_OFF, -8.0, 8.0, z_h0 - 16.0, z_s1)  # балка к мачте
     beam.rotate(V(0, 0, 0), V(0, 0, 1), a_m)
-    web = box(0, 14.0, -10.0, 10.0, z_h0, tab0)          # перемычка к фланцу SG90
+    web = box(0, 13.2, -10.0, 10.0, z_h0, tab0)          # перемычка к фланцу SG90
     web.rotate(V(0, 0, 0), V(0, 0, 1), math.degrees(phi))
     # хомут на мачте (СК мачты: +x — наружу, от оси консоли): втулка с
     # разрезом наружу и ушами; две стяжки M3x14 поперёк разреза, головки —
     # на стороне -y, гайки утоплены в ухо +y
     ear_x1, ear_hw, ear_sx = rm + 12.0, 7.0, rm + 6.0
-    z_ears = (z_s0 + 10.0, z_s1 - 10.0)
-    sl = cyl(rm + 4.0, z_s0, z_s1).fuse(box(0, ear_x1, -ear_hw, ear_hw, z_s0, z_s1))
+    z_ears = (z_s0 + 10.0, z_st - 10.0)
+    sl = cyl(rm + 4.0, z_s0, z_st).fuse(box(0, ear_x1, -ear_hw, ear_hw, z_s0, z_st))
     sl_cut = [cyl(rm + 0.15, z_s0 - 1, z_s1 + 1),
+              cyl(W24_D / 2.0 + 0.8, z_st, z_s1 + 1),                        # гайка и шайба шпильки
               box(rm - 1.0, ear_x1 + 1, -1.0, 1.0, z_s0 - 1, z_s1 + 1)]      # разрез
     for zc in z_ears:
         sl_cut.append(Part.makeCylinder(M3["hole"] / 2.0, 2 * ear_hw + 2, V(ear_sx, -ear_hw - 1, zc),
@@ -1097,7 +1151,17 @@ def build_camera(doc, d, e):
         fl_s = fl_s.cut(cyl(0.8, tab0 - 5, tab0 + 1, 0, ys))
     fl_s.rotate(V(0, 0, 0), V(0, 0, 1), math.degrees(phi))
     fl_s.translate(V(sv_pl.Base.x, sv_pl.Base.y, 0))
-    head = head.fuse([beam, web, sl, fl_s]).removeSplitter()
+    # упор рабочего положения: стойка со вставкой M3x5 и регулировочным
+    # винтом; ступица приходит на него магнитом. В кадре консоль стоит на
+    # металлическом упоре, а не на люфте шестерён и потенциометре SG90
+    HX = 14.5
+    z_stop = Hb + 10.5
+    post = box(HX - 4.0, HX + 4.0, -hub_stop_y1(), -hub_stop_y0(), z_s1 - 8.0, z_stop + 4.5)
+    post = post.fuse(box(2.0, HX + 4.0, -hub_stop_y1(), -6.0, z_s1 - 8.0, z_s1))
+    post = post.cut(Part.makeCylinder(INSERT_D / 2.0, 5.5, V(HX, -hub_stop_y1() - 0.5, z_stop), V(0, 1, 0)))
+    post = post.cut(Part.makeCylinder(M3["hole"] / 2.0, 20.0, V(HX, -hub_stop_y1() - 1, z_stop), V(0, 1, 0)))
+    post.rotate(V(0, 0, 0), V(0, 0, 1), work)
+    head = head.fuse([beam, web, sl, fl_s, post]).removeSplitter()
     head = head.cut(sl_cut)
     head = head.cut(cyl(2.65, z_h0 - 1, Hb + 1))          # ось M5
     zn = Hb - 10.5                                       # гайка M5 в гнезде бобышки
@@ -1118,6 +1182,18 @@ def build_camera(doc, d, e):
                  nut(M3, 0.0), STEEL)
         o.Placement = App.Placement(q + sl_rot.multVec(V(0, ear_hw - M3["nut_m"] - 0.2, 0)) + V(0, 0, zc),
                                     sl_rot.multiply(App.Rotation(V(1, 0, 0), -90)))
+    wrot = App.Rotation(V(0, 0, 1), work)
+    o = feat(doc, part, "CAM_StopIns", "Вставка_резьбовая_M3x5_упор", tube(INSERT_D / 2.0, 1.5, 0, INSERT_L),
+             (0.80, 0.62, 0.20))
+    o.Placement = App.Placement(A + wrot.multVec(V(HX, -hub_stop_y1(), z_stop)),
+                                wrot.multiply(App.Rotation(V(1, 0, 0), -90)))
+    # кончик винта — на грани ступицы (зазор 0.05); контргайка под головкой
+    o = feat(doc, part, "CAM_StopScr", "Винт_упора_консоли_M3x12", cap_screw(M3, 12), DARK)
+    o.Placement = App.Placement(A + wrot.multVec(V(HX, -HUB_HW - 0.05 - 12.0, z_stop)),
+                                wrot.multiply(App.Rotation(V(1, 0, 0), 90)))
+    o = feat(doc, part, "CAM_StopNut", "Контргайка_упора_M3", nut(M3, 0.0), STEEL)
+    o.Placement = App.Placement(A + wrot.multVec(V(HX, -hub_stop_y1() - M3["nut_m"], z_stop)),
+                                wrot.multiply(App.Rotation(V(1, 0, 0), -90)))
     o = feat(doc, part, "CAM_Servo", "Серво_камеры_SG90", sg90(), SERVO)
     o.Placement = App.Placement(A + sv_pl.Base, sv_pl.Rotation)
     for j, ys in enumerate(SG_HOLES_Y):
@@ -1175,8 +1251,11 @@ def build_camera(doc, d, e):
     for xs, ys in hub_sc:
         hcut.append(cyl(M3["hole"] / 2.0, z_hn - 2.0, zb + 1, xs, ys))
         hcut.append(nut_pocket(M3, z_hn, xs, ys, V(0, 1 if ys > 0 else -1, 0), rot=0.0, depth=12))
+    hcut.append(Part.makeCylinder(MAG_D / 2.0 + 0.05, MAG_H, V(HX, -hw, z_stop), V(0, 1, 0)))
     hub = hub.cut(hcut).removeSplitter()
     feat(doc, boom_p, "CAM_Hub", "Ступица_консоли_печать", hub, PLA2)
+    feat(doc, boom_p, "CAM_StopMag", "Магнит_упора_%gx%g" % (MAG_D, MAG_H),
+         Part.makeCylinder(MAG_D / 2.0, MAG_H, V(HX, -hw, z_stop), V(0, 1, 0)), STEEL)
     capz0, capz1 = zb + HUB_GAP, zb + HUB_CAP
     hcap = box(-hl, hl, -hw, hw, capz0, capz1).cut(cyl_x(BOOM_D / 2.0, -hl - 1, hl + 1, 0, zb))
     for xs, ys in hub_sc:

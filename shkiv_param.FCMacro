@@ -98,8 +98,9 @@ INPUTS = [
      "Меньше 2.5 нельзя — ступица упрётся в буртик мотора. Задаёт и высоту "
      "плиты мотора 1, над которой ходит тяга. 2.5 — чтобы плита 1 (фанера "
      "6) легла ровно на латунные стойки M3x30"),
-    ("MotorLen",          "App::PropertyLength",  "7 Моторы", 40.0,
-     "Длина корпуса NEMA17 (модель Body: корпус 40, буртик 2, вал 24)"),
+    ("MotorLen",          "App::PropertyLength",  "7 Моторы", 48.0,
+     "Длина корпуса NEMA17 (17HS4801 и подобные — 48). Корпус модели Body "
+     "тянется по этой переменной"),
     ("Plate2T",           "App::PropertyLength",  "7 Моторы", 6.0,
      "Плита правого мотора — фанера. Мотор стоит валом ВВЕРХ и висит под "
      "ней на 4 винтах, ведущий шкив над плитой"),
@@ -158,7 +159,7 @@ INPUTS = [
     ("TubeOD",     "App::PropertyLength",  "3 Рука", 10.0,
      "НАРУЖНЫЙ Ø трубы руки. Меняется свободно — седло, крышка и винты пересчитаются"),
     ("ClampLen",  "App::PropertyLength",  "3 Рука", 30.0, "Длина хомута вдоль трубы"),
-    ("ClampStartR",    "App::PropertyLength",  "3 Рука", 13.0,
+    ("ClampStartR",    "App::PropertyLength",  "3 Рука", 14.0,
      "С какого радиуса начинается седло (должен быть больше радиуса гнезда подшипника)"),
     ("SaddleWall",   "App::PropertyLength",  "3 Рука", 4.0,  "Материал под дном жёлоба"),
     ("CapWall", "App::PropertyLength",  "3 Рука", 3.0,  "Материал над трубой в крышке"),
@@ -173,8 +174,10 @@ INPUTS = [
     ("SpacerWall",   "App::PropertyLength",  "4 Проставка", 1.9,
      "Толщина стенки проставки. Наружный Ø = 12 — по внутреннему кольцу "
      "608ZZ: проставка зажата между внутренними кольцами и не вращается"),
-    ("SpacerGap",    "App::PropertyLength",  "4 Проставка", 2.0,
-     "Зазор между верхом крышки хомута и низом второго шкива"),
+    ("SpacerGap",    "App::PropertyLength",  "4 Проставка", 17.0,
+     "Зазор между верхом крышки хомута и низом второго шкива. 17 — вся "
+     "вторая ступень поднята на высоту пары 608 в локте: предплечье и рычаг "
+     "остаются в одной полосе, а под правым мотором (48 мм) 8 мм до фанеры"),
 
     ("LeverLen",   "App::PropertyLength",  "4 Рычаг", 50.0,
      "Длина рычага: от оси шкива до центра отверстия на конце"),
@@ -184,7 +187,7 @@ INPUTS = [
     ("LeverHoleD",     "App::PropertyLength",  "4 Рычаг", 3.2,
      "Ø отверстия на конце рычага (3.2 = свободный M3)"),
 
-    ("TubeLen",       "App::PropertyLength",  "3 Рука", 150.0,
+    ("TubeLen",       "App::PropertyLength",  "3 Рука", 147.0,
      "Длина трубы руки от начала хомута наружу"),
     ("TubeWall",      "App::PropertyLength",  "3 Рука", 1.0,
      "Толщина стенки трубы руки"),
@@ -197,14 +200,30 @@ INPUTS = [
      "Толщина стенки локтя вокруг трубы"),
 
     ("PivotBrgOD",    "App::PropertyLength",  "3 Локоть", 10.0,
-     "Наружный Ø подшипника шарнира (623ZZ = 10)"),
+     "Наружный Ø подшипника ШАРНИРОВ ТЯГИ (623ZZ = 10)"),
     ("PivotBrgW",     "App::PropertyLength",  "3 Локоть", 4.0,
-     "Толщина подшипника шарнира (623ZZ = 4)"),
-    ("PivotHeadC",    "App::PropertyLength",  "3 Локоть", 3.5,
-     "Высота кармана под головку винта шарнира (головка M3 ISO4762 = 3)"),
+     "Толщина подшипника шарниров тяги (623ZZ = 4)"),
+    ("BrgUpZ",        "App::PropertyLength",  "2 Шкив", 27.0,
+     "Низ ВТОРОГО 608ZZ шкива 1 (от низа шкива). Пара подшипников на базе "
+     "27 мм держит вылет руки 330 мм: на одном 608 захват провисал на "
+     "миллиметры за счёт люфта и податливости подшипника"),
+    ("HubWall",       "App::PropertyLength",  "2 Шкив", 2.5,
+     "Стенка ступицы вокруг 608ZZ (шкив 1 и локоть)"),
+    ("ElbBrgOD",      "App::PropertyLength",  "3 Локоть", 22.0,
+     "Наружный Ø подшипников локтя (608ZZ)"),
+    ("ElbBrgW",       "App::PropertyLength",  "3 Локоть", 7.0,
+     "Толщина подшипника локтя (608ZZ)"),
+    ("ElbBrgGap",     "App::PropertyLength",  "3 Локоть", 5.0,
+     "Втулки между двумя 608ZZ локтя (внутренняя и наружная). 5 — под "
+     "винт M8x30: кончик выходит из гайки на 0.5"),
+    ("ElbLugUp",      "App::PropertyLength",  "3 Локоть", 2.0,
+     "На сколько проушина хомута 1 поднята над осью трубы 1: пластик над "
+     "гайкой M8"),
+    ("PivotHeadC",    "App::PropertyLength",  "3 Локоть", 4.7,
+     "Высота кармана под головку винта локтя (M8 ISO 7380 = 4.4)"),
     ("PivotBoss",     "App::PropertyLength",  "3 Локоть", 0.5,
-     "Высота буртика Ø5.5 на проушине хомута 1 под ВНУТРЕННИМ кольцом "
-     "623ZZ. Без него наружное кольцо (крутится с хомутом 2) лежит на "
+     "Высота буртика Ø12 на проушине хомута 1 под ВНУТРЕННИМ кольцом "
+     "608ZZ. Без него наружное кольцо (крутится с хомутом 2) лежит на "
      "хомуте 1 и трётся о него"),
     ("ClampNutLift",  "App::PropertyLength",  "3 Локоть", 1.2,
      "На сколько гнёзда гаек хомутов локтя (и шарнира) подняты над нижней "
@@ -213,10 +232,9 @@ INPUTS = [
      "шашек"),
     ("PivotGap",      "App::PropertyLength",  "3 Локоть", 1.0,
      "Зазор между торцом первой трубы и проушиной шарнира"),
-    ("ElbowLift",     "App::PropertyLength",  "3 Локоть", 3.0,
-     "На сколько поднять предплечье над минимумом. Без подъёма угол "
-     "хомута 2 (R17) при диагональных углах в локте на 2 мм заходит по "
-     "высоте в крышку хомута 1"),
+    ("ElbowLift",     "App::PropertyLength",  "3 Локоть", 0.3,
+     "На сколько поднять предплечье над минимумом. С парой 608 хомут 2 и "
+     "так на 17 мм выше крышки хомута 1"),
 
     ("RodThk",        "App::PropertyLength",  "4 Тяга", 4.0,
      "Толщина тяги = ширина подшипника 623ZZ (PivotBrgW): он запрессован "
@@ -379,9 +397,14 @@ DERIVED = [
      "{V}.Pulley2Z + {V}.FlangeThk2 - {V}.LeverThk",
      "Низ рычага — самая низкая точка второго шкива"),
     ("SpacerH",  "App::PropertyLength", "6 Производные",
-     "{V}.Pulley2Z - {V}.BrgW",
-     "Высота проставки: от верха подшипника 1 до низа подшипника 2 (BrgZ2 "
-     "= Pulley2Z). Зажата между внутренними кольцами — трущихся пар нет"),
+     "{V}.BrgUpZ - {V}.BrgW",
+     "Высота нижней проставки: между внутренними кольцами двух 608 шкива 1. "
+     "Резать на 0.05 короче — так пара получает лёгкий преднатяг"),
+    ("SpacerH2",  "App::PropertyLength", "6 Производные",
+     "{V}.Pulley2Z - {V}.BrgUpZ - {V}.BrgW",
+     "Высота верхней проставки: от второго 608 шкива 1 до 608 шкива 2"),
+    ("HubR",  "App::PropertyLength", "6 Производные",
+     "{V}.BrgOD / 2 + {V}.HubWall", "Радиус ступицы шкива 1 над венцом"),
     ("LeverR0",     "App::PropertyLength", "6 Производные",
      "{V}.BrgOD2 / 2 + 2 mm",
      "С какого радиуса начинается рычаг: до центра он не доходит, иначе "
@@ -401,14 +424,14 @@ DERIVED = [
      "Полуширина хомутов локтя — та же, что у седла на шкиве, чтобы "
      "винты M3 встали по той же схеме"),
     ("PivotLugR",    "App::PropertyLength", "6 Производные 2",
-     "{V}.PivotBrgOD / 2 + {V}.ElbowWall", "Радиус проушины шарнира"),
+     "{V}.ElbBrgOD / 2 + {V}.HubWall", "Радиус проушины и ступицы локтя"),
 
     ("PivotCeil",    "App::PropertyLength", "6 Производные 2",
      "{V}.PivotHeadC + 1.5 mm",
      "Потолок над гнездом подшипника: карман под головку винта плюс стенка"),
     ("Tube2Z",       "App::PropertyLength", "6 Производные 2",
-     "{V}.TubeAxisZ + {V}.PivotBrgW + {V}.PivotCeil + {V}.TubeOD / 2"
-     " + {V}.ElbowLift",
+     "{V}.TubeAxisZ + {V}.ElbLugUp + {V}.PivotBoss + 2 * {V}.ElbBrgW"
+     " + {V}.ElbBrgGap + {V}.PivotCeil + {V}.TubeOD / 2 + {V}.ElbowLift",
      "Ось второй трубы по высоте: она идёт НАД шарниром, поэтому оси "
      "труб не пересекаются"),
     ("ElbowEndX",    "App::PropertyLength", "6 Производные 2",
@@ -434,9 +457,8 @@ DERIVED = [
     ("ElbowBot",     "App::PropertyLength", "6 Производные 2",
      "{V}.TubeOD / 2 + {V}.ElbowWall", "Глубина хомута под осью трубы"),
     ("Elbow2Bot",    "App::PropertyLength", "6 Производные 2",
-     "{V}.PivotBrgW + {V}.PivotCeil + {V}.TubeOD / 2 + {V}.ElbowLift"
-     " - {V}.PivotBoss",
-     "От оси трубы 2 до низа проушины хомута 2"),
+     "{V}.Tube2Z - {V}.TubeAxisZ - {V}.ElbLugUp - {V}.PivotBoss",
+     "От оси трубы 2 до низа ступицы хомута 2"),
     ("RodEyeR",      "App::PropertyLength", "6 Производные 2",
      "{V}.PivotBrgOD / 2 + {V}.RodWall",
      "Радиус глаза тяги вокруг гнезда подшипника 623ZZ"),
@@ -779,16 +801,25 @@ def build_pulley(doc, body):
          "Placement.Base.x": "{V}.ClampStartR",
          "Placement.Base.y": "-{V}.SaddleHalfW",
          "Placement.Base.z": "{V}.PulleyH"})
+    # седло врастает в ступицу верхнего подшипника
+    add(doc, body, "AdditiveBox", "P_SaddleWeb",
+        {"Length": "{V}.ClampStartR - 5 mm", "Width": "2 * {V}.SaddleHalfW",
+         "Height": "{V}.SaddleH", "Placement.Base.x": "5 mm",
+         "Placement.Base.y": "-{V}.SaddleHalfW", "Placement.Base.z": "{V}.PulleyH"})
     # полукруглый жёлоб: цилиндр по оси X + вырез всего, что над ним
     add(doc, body, "SubtractiveCylinder", "P_TubeGroove",
         {"Radius": "{V}.TubeOD / 2", "Height": "{V}.ClampLen + 20 mm",
-         "Placement.Base.x": "{V}.ClampStartR - 10 mm",
+         "Placement.Base.x": "{V}.ClampStartR",
          "Placement.Base.z": "{V}.TubeAxisZ"}, rot=ROT_X)
     add(doc, body, "SubtractiveBox", "P_TubeOpen",
         {"Length": "{V}.ClampLen + 20 mm", "Width": "{V}.TubeOD", "Height": "20 mm",
-         "Placement.Base.x": "{V}.ClampStartR - 10 mm",
+         "Placement.Base.x": "{V}.ClampStartR",
          "Placement.Base.y": "-{V}.TubeOD / 2",
          "Placement.Base.z": "{V}.TubeAxisZ"})
+    # ступица второго 608ZZ: база 27 мм между подшипниками
+    add(doc, body, "AdditiveCylinder", "P_HubUp",
+        {"Radius": "{V}.HubR", "Height": "{V}.BrgUpZ + {V}.BrgW - {V}.PulleyH",
+         "Placement.Base.z": "{V}.PulleyH"})
 
     # --- зубья ---
     groove = add(doc, body, "SubtractiveCylinder", "P_Groove",
@@ -807,10 +838,13 @@ def build_pulley(doc, body):
 
     # --- отверстия ---
     add(doc, body, "SubtractiveCylinder", "P_Bore",
-        {"Radius": "{V}.ShaftHoleD / 2", "Height": "{V}.PulleyH + 2 mm",
+        {"Radius": "{V}.ShaftHoleD / 2", "Height": "{V}.BrgUpZ + {V}.BrgW + 2 mm",
          "Placement.Base.z": "-1 mm"})
     add(doc, body, "SubtractiveCylinder", "P_Seat",
         {"Radius": "{V}.BrgOD / 2", "Height": "{V}.BrgW"})
+    add(doc, body, "SubtractiveCylinder", "P_SeatUp",
+        {"Radius": "{V}.BrgOD / 2", "Height": "{V}.BrgW + 1 mm",
+         "Placement.Base.z": "{V}.BrgUpZ"})
 
     # --- крепёж хомута: сквозное отверстие сверху + паз под гайку M3 ---
     # винт идёт с крышки вниз и затягивается в гайку, лежащую в пазу седла.
@@ -1152,27 +1186,21 @@ def build_elbow(doc, part):
          "Placement.Base.y": "-{V}.ElbowHalfW",
          "Placement.Base.z": "-{V}.ElbowBot"})
     add(doc, a, "AdditiveCylinder", "Elb_Lug",
-        {"Radius": "{V}.PivotLugR", "Height": "{V}.ElbowBot",
+        {"Radius": "{V}.PivotLugR", "Height": "{V}.ElbowBot + {V}.ElbLugUp",
          "Placement.Base.z": "-{V}.ElbowBot"})
     add(doc, a, "SubtractiveCylinder", "Elb_Groove",
         {"Radius": "{V}.TubeOD / 2", "Height": "{V}.ElbowGrip + 1 mm",
          "Placement.Base.x": "-({V}.ElbowEndX + {V}.ElbowGrip) - 1 mm"}, rot=ROT_X)
     # буртик под внутренним кольцом: подшипник опирается только им
     add(doc, a, "AdditiveCylinder", "Elb_Boss",
-        {"Radius": "2.75 mm", "Height": "{V}.PivotBoss"})
+        {"Radius": "6 mm", "Height": "{V}.PivotBoss", "Placement.Base.z": "{V}.ElbLugUp"})
     add(doc, a, "SubtractiveCylinder", "Elb_Pivot",
-        {"Radius": "({V}.ScrewM + 0.4 mm) / 2",
-         "Height": "{V}.ElbowBot + {V}.PivotBoss + 2 mm",
+        {"Radius": "4.15 mm", "Height": "{V}.ElbowBot + {V}.ElbLugUp + {V}.PivotBoss + 2 mm",
          "Placement.Base.z": "-{V}.ElbowBot - 1 mm"})
+    # гайка M8 — в шестигранном гнезде снизу (под ключ 13 + 0.3)
     add(doc, a, "SubtractivePrism", "Elb_PivotNut",
-        {"Circumradius": "{V}.NutCircumR", "Height": "{V}.NutThk",
-         "Placement.Base.z": "-{V}.ElbowBot + {V}.ClampNutLift"},
-        rot=App.Rotation(App.Vector(0, 0, 1), 30), Polygon=6)
-    add(doc, a, "SubtractiveBox", "Elb_PivotSlot",
-        {"Length": "{V}.NutAF", "Width": "{V}.ElbowHalfW + 1 mm",
-         "Height": "{V}.NutThk",
-         "Placement.Base.x": "-{V}.NutAF / 2",
-         "Placement.Base.z": "-{V}.ElbowBot + {V}.ClampNutLift"})
+        {"Circumradius": "%.4f mm" % (13.3 / math.sqrt(3)), "Height": "%s mm" % (M8_NUT_H + 0.2),
+         "Placement.Base.z": "-{V}.ElbowBot"}, Polygon=6)
     _clamp_screws(doc, a, ["-{V}.ElbowScrewX1", "-{V}.ElbowScrewX2"],
                   "-{V}.ElbowBot", "{V}.ElbowBot + 2 mm")
     setx(a, "Placement.Base.x", "{V}.PivotX")
@@ -1197,23 +1225,24 @@ def build_elbow(doc, part):
          "Placement.Base.y": "-{V}.ElbowHalfW",
          "Placement.Base.z": "-{V}.ElbowBot"})
     add(doc, b, "AdditiveCylinder", "Elb2_Lug",
-        {"Radius": "{V}.PivotLugR", "Height": "{V}.Elbow2Bot",
+        {"Radius": "{V}.PivotLugR", "Height": "{V}.Elbow2Bot - {V}.ElbowBot",
          "Placement.Base.z": "-{V}.Elbow2Bot"})
     add(doc, b, "SubtractiveCylinder", "Elb2_Groove",
         {"Radius": "{V}.TubeOD / 2", "Height": "{V}.ElbowGrip + 2 mm",
          "Placement.Base.x": "-{V}.ElbowGrip / 2 - 1 mm"}, rot=ROT_X)
     add(doc, b, "SubtractiveCylinder", "Elb2_Seat",
-        {"Radius": "{V}.PivotBrgOD / 2", "Height": "{V}.PivotBrgW",
+        {"Radius": "{V}.ElbBrgOD / 2", "Height": "2 * {V}.ElbBrgW + {V}.ElbBrgGap",
          "Placement.Base.z": "-{V}.Elbow2Bot"})
+    # карман головки M8: Ø18 — упор только в наружное кольцо верхнего 608
     add(doc, b, "SubtractiveCylinder", "Elb2_HeadC",
-        {"Radius": "{V}.ScrewM", "Height": "{V}.PivotHeadC",
-         "Placement.Base.z": "-{V}.Elbow2Bot + {V}.PivotBrgW"})
-    # отверстие под шестигранный ключ 2.5 над головкой винта шарнира: без
+        {"Radius": "9 mm", "Height": "{V}.PivotHeadC",
+         "Placement.Base.z": "-{V}.Elbow2Bot + 2 * {V}.ElbBrgW + {V}.ElbBrgGap"})
+    # отверстие под шестигранный ключ 5 над головкой винта локтя M8: без
     # него головка заперта в глухом кармане и винт не затянуть. Ключ
     # проходит до того, как в хомут легла труба 2 (порядок сборки).
     add(doc, b, "SubtractiveCylinder", "Elb2_KeyHole",
-        {"Radius": "1.75 mm", "Height": "{V}.Elbow2Bot + 1 mm",
-         "Placement.Base.z": "-{V}.Elbow2Bot + {V}.PivotBrgW"})
+        {"Radius": "3.25 mm", "Height": "{V}.Elbow2Bot + 1 mm",
+         "Placement.Base.z": "-{V}.Elbow2Bot + 2 * {V}.ElbBrgW + {V}.ElbBrgGap"})
     _clamp_screws(doc, b, ["{V}.Elbow2ScrewX", "-{V}.Elbow2ScrewX"],
                   "-{V}.ElbowBot", "{V}.ElbowBot + 2 mm")
     setx(b, "Placement.Base.x", "{V}.PivotX")
@@ -1452,40 +1481,62 @@ def tube_shape(od, idd, h):
 LIB_PIVOT_BRG = "Mechanical Parts/Bearings/623ZZ_Ball_Bearing.fcstd"
 
 
-def build_pivot_hw(doc, part, vs):
-    """Подшипник шарнира, его винт и гайка.
+M8_NUT_H = 6.5                                # DIN 934 M8
+M8_BTN = dict(dk=14.0, k=4.4, s=5.0)          # ISO 7380 M8
 
-    Винт идёт СВЕРХУ: головка прижимает внутреннее кольцо к проушине
-    хомута 1, гайка сидит в пазу под проушиной. Наружное кольцо
-    запрессовано в хомут 2, поэтому хомут 2 свободно вращается, а винт
-    ничего к нему не притягивает.
+
+def button_m8(L):
+    """ISO 7380 M8xL: опорная грань головки на z = 0, стержень вниз."""
+    import Part
+    head = Part.makeCone(M8_BTN["dk"] / 2.0, 4.6, M8_BTN["k"])
+    hexs = Part.makePolygon([App.Vector(M8_BTN["s"] / math.sqrt(3) * math.cos(math.radians(a)),
+                                        M8_BTN["s"] / math.sqrt(3) * math.sin(math.radians(a)), M8_BTN["k"] + 0.1)
+                             for a in range(0, 361, 60)])
+    head = head.cut(Part.Face(hexs).extrude(App.Vector(0, 0, -2.7)))
+    return head.fuse(Part.makeCylinder(4.0, L, App.Vector(0, 0, -L))).removeSplitter()
+
+
+def nut_m8():
+    """DIN 934 M8: низ на z = 0, вершина на +X (как SubtractivePrism)."""
+    import Part
+    r_ = 13.0 / math.sqrt(3)
+    hexs = Part.makePolygon([App.Vector(r_ * math.cos(math.radians(a)), r_ * math.sin(math.radians(a)), 0)
+                             for a in range(0, 361, 60)])
+    return Part.Face(hexs).extrude(App.Vector(0, 0, M8_NUT_H)).cut(tube_shape(8.0, 0.02, M8_NUT_H))
+
+
+def build_pivot_hw(doc, part, vs):
+    """Ось локтя: винт M8x30 ISO 7380 сверху, два 608ZZ на базе 12 мм.
+
+    Винт стягивает стопку внутренних колец: головка — кольцо 2 — втулка
+    Ø12 — кольцо 1 — буртик проушины — гайка M8 в гнезде снизу. Наружные
+    кольца — в ступице хомута 2 с распорным кольцом между ними, оно на
+    0.05..0.1 ДЛИННЕЕ внутренней втулки: пара без люфта. Прежний один
+    623ZZ (4 мм) давал на захвате больше 1 мм качания.
     """
     for o in list(doc.Objects):
-        if o.Name.startswith("PV_"):
+        if o.Name.startswith(("PV_", "PW_")):
             doc.removeObject(o.Name)
     doc.recompute()
-    brg = lib_rigid(LIB_PIVOT_BRG)
-    if brg is not None:
-        # у 623ZZ собственный Placement разворачивает ось на Y; сырая
-        # геометрия смотрит ровно по Z и лежит в z 0..PivotBrgW — это и
-        # нужно для вертикального шарнира
-        brg = brg.copy()
-        brg.Placement = App.Placement()
-    need = (vs.PivotBrgW.Value + vs.PivotBoss.Value + vs.ElbowBot.Value
-            - vs.ClampNutLift.Value)
-    length = next((L for L in LIB_SCREW_LENGTHS if L >= need), LIB_SCREW_LENGTHS[-1])
-    screw = lib_shape(LIB_SCREWS % length)
-    nut = lib_shape(LIB_NUT)
+    brg = lib_rigid(LIB_BEARING)
+    z0 = "{V}.TubeAxisZ + {V}.ElbLugUp + {V}.PivotBoss"
+    gap, wb = vs.ElbBrgGap.Value, vs.ElbBrgW.Value
+    need = vs.ElbowBot.Value + vs.ElbLugUp.Value + vs.PivotBoss.Value + 2 * wb + gap
+    length = next(L for L in (20, 25, 30, 35, 40) if L >= need)
+    steel = (0.62, 0.64, 0.67)
     made = 0
     for name, label, shape, zexpr, color in (
-            ("PV_Brg", "Подшипник_623ZZ_шарнир", brg,
-             "{V}.TubeAxisZ + {V}.PivotBoss", (0.62, 0.64, 0.67)),
-            ("PV_Screw", "Винт_шарнира_M3x%d" % length, screw,
-             "{V}.TubeAxisZ + {V}.PivotBoss + {V}.PivotBrgW", (0.30, 0.32, 0.35)),
-            ("PV_Nut", "Гайка_шарнира_M3", nut,
-             "{V}.TubeAxisZ - {V}.ElbowBot + {V}.ClampNutLift", (0.55, 0.56, 0.58))):
+            ("PV_Brg1", "Подшипник_608ZZ_локоть_1", brg, z0 + " + {V}.ElbBrgW / 2", steel),
+            ("PV_Brg2", "Подшипник_608ZZ_локоть_2", brg, z0 + " + 1.5 * {V}.ElbBrgW + {V}.ElbBrgGap", steel),
+            ("PV_SpIn", "Втулка_локтя_внутр_Ø12/Ø8.2x%g" % gap, tube_shape(12.0, 8.2, gap), z0 + " + {V}.ElbBrgW", steel),
+            ("PW_SpOut", "Кольцо_локтя_наружн_Ø21.8/Ø19x%g_печать" % gap, tube_shape(21.8, 19.0, gap),
+             z0 + " + {V}.ElbBrgW", (0.93, 0.55, 0.15)),
+            ("PV_Screw", "Винт_локтя_M8x%d_ISO7380" % length, button_m8(length),
+             z0 + " + 2 * {V}.ElbBrgW + {V}.ElbBrgGap", (0.30, 0.32, 0.35)),
+            ("PV_Nut", "Гайка_локтя_M8_DIN934", nut_m8(),
+             "{V}.TubeAxisZ - {V}.ElbowBot + 0.2 mm", (0.55, 0.56, 0.58))):
         if shape is None:
-            print("  шарнир: нет детали для %s, пропускаю" % label)
+            print("  локоть: нет детали для %s, пропускаю" % label)
             continue
         o = doc.addObject("Part::Feature", name)
         o.Shape = shape.copy()
@@ -1655,6 +1706,17 @@ def build_spacer(doc, part):
     add(doc, body, "SubtractiveCylinder", "S_Bore",
         {"Radius": "{V}.SpacerID / 2", "Height": "{V}.SpacerH + 2 mm",
          "Placement.Base.z": "{V}.BrgW - 1 mm"})
+    # верхняя проставка: второй 608 шкива 1 -> 608 шкива 2
+    old = doc.getObject("PR_Up")
+    if old is not None:
+        doc.removeObject("PR_Up")
+    vs = doc.getObject(VS_NAME)
+    doc.recompute()
+    o = doc.addObject("Part::Feature", "PR_Up")
+    o.Shape = tube_shape(vs.SpacerOD.Value, vs.SpacerID.Value, vs.SpacerH2.Value)
+    o.Label = "Проставка_шкивов_верхняя_Ø12/Ø8.2x%.1f" % vs.SpacerH2.Value
+    part.addObject(o)
+    setx(o, "Placement.Base.z", "{V}.BrgUpZ + {V}.BrgW")
     doc.recompute()
     show_tip(body)
     return body
@@ -1742,6 +1804,7 @@ def build_bearings(doc, part):
     made = 0
     for name, label, zexpr in (
             ("BRG_1", "Подшипник_608ZZ_1", "{V}.BrgW / 2"),
+            ("BRG_3", "Подшипник_608ZZ_1_верхний", "{V}.BrgUpZ + {V}.BrgW / 2"),
             ("BRG_2", "Подшипник_608ZZ_2", "{V}.BrgZ2 + {V}.BrgW2 / 2")):
         o = doc.addObject("Part::Feature", name)
         o.Shape = sh.copy()        # Placement с разворотом приходит вместе с ним
@@ -1799,11 +1862,51 @@ def build_hardware(doc, part, vs):
                  % (sx, ey))
             setx(o, "Placement.Base.z", zexpr)
             setx(o, "Placement.Rotation.Angle", "{P}.ShoulderAngle")
-            o.ViewObject.ShapeColor = color
-            o.ViewObject.DiffuseColor = [color]
+            if App.GuiUp:
+                o.ViewObject.ShapeColor = color
+                o.ViewObject.DiffuseColor = [color]
             made += 1
     doc.recompute()
     return length, made
+
+
+# значения, сменившиеся 2026-12-22: в готовом документе ensure_varset() их
+# не трогает (там могли быть правки руками), поэтому один раз — отсюда
+MIGR = (("MotorLen", 40.0, 48.0), ("ClampStartR", 13.0, 14.0), ("SpacerGap", 2.0, 17.0),
+        ("TubeLen", 150.0, 147.0), ("PivotHeadC", 3.5, 4.7), ("ElbowLift", 3.0, 0.3))
+
+
+def migrate(doc):
+    """Перевести старый документ на пары 608 и моторы 48 мм. Меняет только
+    то, что стояло по старому умолчанию."""
+    vs = doc.getObject(VS_NAME)
+    if vs is None or hasattr(vs, "BrgUpZ"):
+        return
+    for n, old, new in MIGR:
+        if hasattr(vs, n) and abs(getattr(vs, n).Value - old) < 1e-6:
+            setattr(vs, n, new)
+            print("  %s: %g -> %g" % (n, old, new))
+
+
+def fit_motor(doc, vs):
+    """Длина корпуса NEMA17: тянет выдавливание корпуса в теле Body."""
+    m = doc.getObject("Body")
+    for f in (m.Group if m else []):
+        if f.TypeId == "PartDesign::Pad" and abs(f.Length.Value - 40.0) < 1e-6:
+            f.setExpression("Length", "%s.MotorLen" % VS_NAME)
+            print("  корпус мотора: %s.Length = Drive.MotorLen" % f.Name)
+    # эскизы буртика и вала были привязаны к грани, которой давно нет
+    # (Pad.?Face14) — вместо привязки задаём высоту числом от MotorLen
+    for n, dz in (("Sketch001", 0.0), ("Sketch002", 2.0)):
+        sk = doc.getObject(n)
+        if sk is None or m is None or sk not in m.Group:
+            continue
+        for prop in ("AttachmentSupport", "Support"):
+            if hasattr(sk, prop):
+                setattr(sk, prop, None)
+                break
+        sk.MapMode = "Deactivated"
+        sk.setExpression("Placement.Base.z", "%s.MotorLen + %g mm" % (VS_NAME, dz))
 
 
 def main():
@@ -1812,10 +1915,12 @@ def main():
     part = doc.getObject(PART_NAME)
     print("документ:", doc.Name, "|", doc.FileName)
 
+    migrate(doc)
     ps = ensure_pose(doc)
     vs, created = ensure_varset(doc)
     print("набор переменных '%s' %s" % (vs.Label, "создан" if created else "найден, значения сохранены"))
 
+    fit_motor(doc, vs)
     build_pulley(doc, body)
     cap = build_cap(doc, part)
     prost = build_spacer(doc, part)
@@ -1932,9 +2037,8 @@ def main():
     print("  локоть     ось шарнира на x=%.1f от оси шкива | хомут 1 + крышка "
           "%.1f см3, хомут 2 + крышка %.1f см3"
           % (vs.PivotX, ev, e2v))
-    print("             подшипник %d шт 623ZZ Ø%.0f x %.0f, винт M3x%d сверху, "
-          "гайка в пазу проушины"
-          % (pv_n and 1, vs.PivotBrgOD, vs.PivotBrgW, pv_len))
+    print("             подшипники 2 x 608ZZ, база %.0f мм, винт M8x%d сверху, "
+          "гайка M8 в гнезде снизу" % (vs.ElbBrgW.Value + vs.ElbBrgGap.Value, pv_len))
     print("             хомуты на винтах M3: по 4 шт, гайки в пазах снизу, "
           "нужно не меньше %.1f мм"
           % (vs.CapThk.Value - vs.CapWall.Value + vs.ElbowBot.Value - vs.NutThk.Value))

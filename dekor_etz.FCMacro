@@ -1,0 +1,209 @@
+# -*- coding: utf-8 -*-
+"""Оформление ETZ_Robot в стиле «Техно»: чёрный + оранжевый, соты и угловая
+шкала, без надписей. Запускать ПОСЛЕДНИМ (после elektronika_etz.FCMacro).
+
+Что делает:
+- шкала 72 деления по 5° на верхнем фланце шкива 2 (длинные — через 45°);
+- соты на крышках хомутов, крышке ступицы консоли и на пульте;
+- решётка-кожух с сотами на заднюю крышку левого мотора (отдельная деталь).
+
+Рисунок — гравировка глубиной DEPTH = 0.6 мм (3 слоя по 0.2). В каждую
+вложено оранжевое тело DK_* вровень с гранью: при печати с AMS/CFS его
+грузят частью той же детали вторым цветом, без AMS — просто не печатают,
+остаётся рельеф. На прочность не влияет: над трубой остаётся 2.4 мм из 3.
+"""
+import math
+import FreeCAD as App
+import Part
+
+V = App.Vector
+DEPTH = 0.6
+BLACK, ORANGE = (0.09, 0.094, 0.10), (1.0, 0.416, 0.0)
+PRINTED = ("Body003", "Body_Cap", "Body_Pulley2", "Body_Elbow", "Body_ElbowCap", "Body_Elbow2", "Body_Elbow2Cap",
+           "Body_RodJoint", "Body_RodJointCap", "Body_Rod", "FR_Column", "FR_Pult", "EF_Bracket", "EF_BracketCap",
+           "CR_Carriage", "CR_CupHolder", "CAM_Head", "CAM_Hub", "CAM_HubCap", "CAM_Bracket", "EL_HallBr1",
+           "EL_HallBr2", "DK_MotorCap")
+ACCENT = ("EF_GearZ", "CR_GearSp", "CR_GearRt", "CAM_GearSv", "PW_SpOut")
+
+
+def hexa(r, z0, z1, x=0.0, y=0.0, rot=30.0):
+    pts = [V(x + r * math.cos(math.radians(rot + 60 * i)), y + r * math.sin(math.radians(rot + 60 * i)), z0)
+           for i in range(7)]
+    return Part.Face(Part.makePolygon(pts)).extrude(V(0, 0, z1 - z0))
+
+
+def comp(shapes):
+    return Part.makeCompound(shapes)
+
+
+def feat(doc, part, name, label, shape, color):
+    o = doc.addObject("Part::Feature", name)
+    o.Shape, o.Label = shape, label
+    if part is not None:
+        part.addObject(o)
+    if App.GuiUp:
+        o.ViewObject.ShapeColor = color
+    return o
+
+
+def parent(o):
+    return o.getParentGeoFeatureGroup()
+
+
+def pd_cut(doc, body, kind, name, base, pat=0, **props):
+    """Вычитающий примитив в конец цепочки тела PartDesign."""
+    f = doc.addObject("PartDesign::" + kind, name)
+    f.BaseFeature = body.Tip
+    body.addObject(f)
+    for k, v in props.items():
+        setattr(f, k, v)
+    f.Placement = base
+    body.Tip = f
+    if pat:
+        zax = [o for o in body.Origin.OriginFeatures if o.Name.startswith("Z_Axis")][0]
+        p = doc.addObject("PartDesign::PolarPattern", name + "s")
+        p.BaseFeature = f.BaseFeature
+        body.addObject(p)
+        p.Originals = [f]
+        p.Axis, p.Angle, p.Occurrences, p.Mode = (zax, [""]), 360.0, pat, "Extent"
+        body.Tip = p
+    return f
+
+
+def rmv(doc, body, pref):
+    """Убрать прежнюю гравировку (повторный запуск без пересборки деталей)."""
+    old = [f for f in body.Group if f.Name.startswith(pref)]
+    if old:
+        body.Tip = old[0].BaseFeature
+        for f in reversed(old):
+            doc.removeObject(f.Name)
+
+
+def scale(doc):
+    d = doc.getObject("Drive")
+    b = doc.getObject("Body_Pulley2")
+    rmv(doc, b, "Q_Dk")
+    doc.recompute()
+    zt = d.Pulley2Z.Value + d.PulleyH2.Value
+    inlay = []
+    for name, r0, w, n in (("Q_DkTick", 24.0, 0.6, 72), ("Q_DkLong", 22.4, 1.2, 8)):
+        r1 = d.FlangeD2.Value / 2.0 - 0.8
+        pd_cut(doc, b, "SubtractiveBox", name, App.Placement(V(r0, -w / 2.0, zt - DEPTH), App.Rotation()), pat=n,
+               Length=r1 - r0, Width=w, Height=DEPTH + 0.5)
+        for k in range(n):
+            t = Part.makeBox(r1 - r0, w, DEPTH, V(r0, -w / 2.0, zt - DEPTH))
+            t.rotate(V(0, 0, 0), V(0, 0, 1), 360.0 * k / n)
+            inlay.append(t)
+    # нулевую длинную засечку круговой массив местами не прорезает — дорезать отдельно
+    pd_cut(doc, b, "SubtractiveBox", "Q_DkZero", App.Placement(V(22.4, -0.6, zt - DEPTH), App.Rotation()),
+           Length=d.FlangeD2.Value / 2.0 - 0.8 - 22.4, Width=1.2, Height=DEPTH + 0.5)
+    # общий сплав: длинные деления лежат поверх коротких
+    o = feat(doc, parent(b), "DK_Scale", "Декор_шкала_шкива_2", inlay[0].multiFuse(inlay[1:]).removeSplitter(), ORANGE)
+    o.setExpression("Placement.Rotation.Angle", "Poza.LeverAngle")
+
+
+def caps(doc):
+    """Соты на верхних гранях крышек: ряд между винтами."""
+    d = doc.getObject("Drive")
+    capt = d.CapThk.Value
+    jobs = (("Body_Cap", d.ClampStartR.Value, d.ClampLen.Value, d.TubeAxisZ.Value + capt),
+            ("Body_ElbowCap", -(d.ElbowEndX.Value + d.ElbowGrip.Value), d.ElbowGrip.Value, capt),
+            ("Body_Elbow2Cap", -d.ElbowGrip.Value / 2.0, d.ElbowGrip.Value, capt),
+            ("Body_RodJointCap", d.Tube2X0.Value, d.JointGrip.Value, capt))
+    for name, x0, ln, zt in jobs:
+        b = doc.getObject(name)
+        pf = "Dk_%s_" % name[5:]
+        rmv(doc, b, pf)
+        n = int((ln - 5.0) // 6.4)
+        ins = []
+        for k in range(n):
+            x = x0 + ln / 2.0 + (k - (n - 1) / 2.0) * 6.4
+            pd_cut(doc, b, "SubtractivePrism", "%s%d" % (pf, k), App.Placement(V(x, 0, zt - DEPTH), App.Rotation(V(0, 0, 1), 30)),
+                   Polygon=6, Circumradius=3.2, Height=DEPTH + 0.5)
+            ins.append(hexa(3.2, zt - DEPTH, zt, x, 0.0))
+        o = feat(doc, parent(b), "DK_%s" % name[5:], "Декор_соты_%s" % b.Label, comp(ins), ORANGE)
+        for path in ("Placement.Base.x", "Placement.Base.y", "Placement.Base.z", "Placement.Rotation.Angle"):
+            ex = dict((k.lstrip("."), v) for k, v in b.ExpressionEngine).get(path)
+            if ex:
+                o.setExpression(path, ex)
+
+
+def on_features(doc):
+    """Соты на деталях Part::Feature: крышки кронштейна Z и ступицы, пульт."""
+    for name, w, axis in (("EF_BracketCap", 3.2, 6.4), ("CAM_HubCap", 3.2, 6.4)):
+        o = doc.getObject(name)
+        bb = o.Shape.BoundBox
+        n = int((bb.XLength - 5.0) // axis)
+        ins = [hexa(w, bb.ZMax - DEPTH, bb.ZMax, bb.Center.x + (k - (n - 1) / 2.0) * axis, bb.Center.y) for k in range(n)]
+        o.Shape = o.Shape.cut(ins)
+        feat(doc, parent(o), "DK_%s" % name, "Декор_соты_%s" % o.Label, comp(ins), ORANGE)
+    # пульт: соты на стенке -Y (наружу) и на стенке -X
+    o = doc.getObject("FR_Pult")
+    bb = o.Shape.BoundBox
+    ins = []
+    r, p = 4.2, 8.6
+    for i in range(-1, 2):
+        for j in range(4):
+            x = bb.Center.x + (i + (0.5 if j % 2 else 0.0)) * p - p / 4.0
+            z = bb.ZMin + 13.0 + j * p * math.sqrt(3) / 2.0
+            h = hexa(r, 0, DEPTH)
+            h.rotate(V(0, 0, 0), V(1, 0, 0), -90)              # плоскость сот -> XZ, толщина +Y
+            h.translate(V(x, bb.YMin, z))
+            ins.append(h)
+    o.Shape = o.Shape.cut(ins)
+    feat(doc, parent(o), "DK_Pult", "Декор_соты_пульта", comp(ins), ORANGE)
+
+
+def motor_cap(doc):
+    """Кожух-решётка на заднюю крышку левого мотора: юбка 8 мм враспор,
+    сквозные соты — мотор дышит."""
+    d = doc.getObject("Drive")
+    zt = d.Motor1FaceZ.Value + d.MotorLen.Value
+    a, b = d.MotorSize.Value / 2.0 + 0.15, d.MotorSize.Value / 2.0 + 1.35       # зазор 1.65 до оси щели моторов
+    c = Part.makeBox(2 * b, 2 * b, 10.4, V(-b, -b, zt - 8.0))
+    c = c.makeFillet(4.0, [e for e in c.Edges if abs(e.tangentAt(e.FirstParameter).z) > 0.99])
+    c = c.cut(Part.makeBox(2 * a, 2 * a, 8.0, V(-a, -a, zt - 8.0)))
+    cells = []
+    r, p = 3.6, 7.6
+    for j in range(-2, 3):
+        for i in range(-3, 4):
+            x, y = (i + (0.5 if j % 2 else 0.0)) * p, j * p * math.sqrt(3) / 2.0
+            if max(abs(x), abs(y)) < 17.5 and math.hypot(x, y) < 21.0:
+                cells.append(hexa(r, zt - 1, zt + 3, x, y))
+    feat(doc, doc.getObject("Part_Frame"), "DK_MotorCap", "Кожух_мотора_соты_печать", c.cut(cells), BLACK)
+
+
+def paint(doc):
+    if not App.GuiUp:
+        return
+    for names, col in ((PRINTED, BLACK), (ACCENT, ORANGE)):
+        for n in names:
+            o = doc.getObject(n)
+            if o is not None:
+                o.ViewObject.ShapeColor = col
+                if hasattr(o, "Tip") and o.Tip:
+                    o.Tip.ViewObject.ShapeColor = col
+                    for f in o.Group:
+                        f.ViewObject.Visibility = f is o.Tip
+    for o in doc.Objects:
+        if o.Name.startswith(("FR_Base", "FR_Plate")) and "анера" in o.Label:
+            o.ViewObject.ShapeColor = (0.16, 0.16, 0.17)       # фанера под чёрной морилкой
+
+
+def main():
+    doc = App.getDocument("ETZ_Robot") if "ETZ_Robot" in App.listDocuments() else App.ActiveDocument
+    for o in [o for o in doc.Objects if o.Name.startswith("DK_")]:
+        doc.removeObject(o.Name)
+    scale(doc)
+    caps(doc)
+    on_features(doc)
+    motor_cap(doc)
+    doc.recompute()
+    paint(doc)
+    bad = [o.Name for o in doc.Objects if "Invalid" in o.State]
+    print("Оформление: %d вставок, %s" % (len([o for o in doc.Objects if o.Name.startswith("DK_")]),
+                                           "битые: %s" % bad if bad else "всё валидно"))
+
+
+if __name__ == "__main__":
+    main()

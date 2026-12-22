@@ -33,3 +33,9 @@ elektronika/*.kicad_prl
 elektronika/*-backups/
 elektronika/fp-info-cache
 *.lck
+
+sim/worlds/*__*.wbt
+sim/worlds/.*.wbproj
+sim/itogi/
+sim/**/__pycache__/
+__pycache__/

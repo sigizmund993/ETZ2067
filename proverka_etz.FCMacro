@@ -210,7 +210,7 @@ def pair_vol(na, a, nb, b):
 
 # Тела вращения вокруг оси шкивов: их пересечение с тем, что вращается
 # вокруг этой же оси (плечо, рычаг), от угла не зависит — считаем один раз.
-AXISYM = ("BRG_1", "BRG_2", "FR_ShaftBolt", "FR_ShaftBushLo", "FR_ShaftBushHi", "Body_Prost")
+AXISYM = ("BRG_1", "BRG_2", "BRG_3", "PR_Up", "FR_ShaftBolt", "FR_ShaftBushLo", "FR_ShaftBushHi", "Body_Prost")
 _AXI_MEMO = {}
 
 
@@ -261,12 +261,13 @@ def collide(sa, sb, skip_allowed=True, ba=None, bb=None):
 # ---------------------------------------------------------------------------
 # (точные имена тел, префиксы деталей)
 GROUPS = {
-    "shoulder": ({"Body003", "Body_Cap", "Body_Tube", "Body_Elbow", "Body_ElbowCap", "EL_MagS"},
+    "shoulder": ({"Body003", "Body_Cap", "Body_Tube", "Body_Elbow", "Body_ElbowCap", "EL_MagS", "DK_Cap", "DK_ElbowCap"},
                  ("HW_", "PV_", "EH_Vint_E1", "EH_Gayka_E1")),
-    "lever": ({"Body_Pulley2", "EL_MagL"}, ("RD_VintA", "RD_VtulA", "RD_BrgA", "RD_ShaybaA", "RD_GaykaA")),
-    "forearm": ({"Body_Elbow2", "Body_Elbow2Cap", "Body_Tube2", "Body_RodJoint", "Body_RodJointCap"},
+    "lever": ({"Body_Pulley2", "EL_MagL", "DK_Scale"}, ("RD_VintA", "RD_VtulA", "RD_BrgA", "RD_ShaybaA", "RD_GaykaA")),
+    "forearm": ({"Body_Elbow2", "Body_Elbow2Cap", "Body_Tube2", "Body_RodJoint", "Body_RodJointCap",
+                 "DK_Elbow2Cap", "DK_RodJointCap", "DK_EF_BracketCap"},
                 ("EH_Vint_E2", "EH_Gayka_E2", "EH_Vint_RJ", "EH_Gayka_RJ", "RD_VintB", "RD_VtulB",
-                 "RD_BrgB", "RD_ShaybaB", "RD_GaykaB", "EF_", "CR_")),
+                 "RD_BrgB", "RD_ShaybaB", "RD_GaykaB", "EF_", "CR_", "PW_")),
     "rod": ({"Body_Rod"}, ()),
 }
 
@@ -1115,9 +1116,9 @@ def bearings(report=True):
     doc = D()
     d = doc.getObject("Drive")
     rows = [
-        ("плечо (шкив 1 на валу)", "608ZZ x1 (BRG_1)", "вал M8 неподвижен, внутренние кольца зажаты стопкой"),
+        ("плечо (шкив 1 на валу)", "608ZZ x2 (BRG_1, BRG_3)", "вал M8 неподвижен, внутренние кольца зажаты стопкой"),
         ("шкив 2 / рычаг на валу", "608ZZ x1 (BRG_2)", "то же"),
-        ("локоть", "623ZZ (PV_Brg)", "наружное кольцо в хомуте 2, внутреннее под винтом"),
+        ("локоть", "608ZZ x2 (PV_Brg1/2)", "наружные кольца в хомуте 2, внутренние стянуты винтом M8"),
         ("тяга — рычаг (A)", "623ZZ (RD_BrgA)", "в глазу тяги; втулка+шайба по внутр. кольцу"),
         ("тяга — шарнир тяги (B)", "623ZZ (RD_BrgB)", "то же"),
         ("шпиндель захвата", "625ZZ x2 (CR_Brg1/2)", "стопка внутр. колец стянута винтом M5 в гайку держателя"),
@@ -1131,7 +1132,7 @@ def bearings(report=True):
         issues.append("проставка шире внутреннего кольца 608ZZ")
     if min(d.ShaftHoleD.Value, d.ShaftHoleD2.Value) < d.SpacerOD.Value + 1.0:
         issues.append("упор шкива ближе 0.5 мм к проставке/втулке")
-    for n in ("BRG_1", "BRG_2", "PV_Brg", "RD_BrgA", "RD_BrgB", "CR_Brg1", "CR_Brg2",
+    for n in ("BRG_1", "BRG_2", "BRG_3", "PV_Brg1", "PV_Brg2", "RD_BrgA", "RD_BrgB", "CR_Brg1", "CR_Brg2",
               "CAM_Brg1", "CAM_Brg2"):
         if doc.getObject(n) is None:
             issues.append("нет подшипника %s" % n)
@@ -1150,15 +1151,15 @@ STEPS = [
     (20, ("FR_PlateA", "Body", "FR_MotScrA")),            # мотор 1 к плите на столе
     (21, ("FR_PlateB", "Body001", "FR_MotScrB")),            # мотор 2 под плитой, винты сверху
     (30, ("Pulley", "Driver2")),
-    (33, ("FR_Base", "FR_Std", "FR_Column", "FR_BaseIns", "FR_BaseScr",
+    (33, ("FR_Base", "FR_Std", "FR_Column", "FR_BaseIns", "FR_BaseScr", "FR_Pult",
           "FR_ShaftBolt")),             # стойки на фанеру снизу; болт вала — головкой в колонну
     # хомут датчика Холла плеча — на колонну до шкива 1 (надевается сверху)
     (34, ("EL_HallBr1", "EL_Hall1", "EL_HallScr1", "EL_HallNut1")),
     (40, ("FR_PlScrA",)),                                 # плита 1 на латунные стойки
     (41, ("FR_PlScrB",)),
-    (50, ("FR_ShaftBushLo", "Body003", "BRG_1", "FR_Belt1", "Body_Tube", "Body_Cap", "HW_")),
+    (50, ("Body_Prost", "FR_ShaftBushLo", "Body003", "BRG_1", "BRG_3", "FR_Belt1", "Body_Tube", "Body_Cap", "HW_")),
     (60, ("Body_Elbow", "Body_ElbowCap", "EH_Vint_E1", "EH_Gayka_E1")),
-    (61, ("PV_Brg", "Body_Elbow2", "PV_Nut", "PV_Screw")),
+    (61, ("PV_Brg", "PV_SpIn", "PW_SpOut", "Body_Elbow2", "PV_Nut", "PV_Screw")),
     (62, ("Body_Tube2", "Body_Elbow2Cap", "EH_Vint_E2", "EH_Gayka_E2")),
     (63, ("Body_RodJoint", "Body_RodJointCap", "EH_Vint_RJ", "EH_Gayka_RJ")),
     (64, ("EF_Bracket", "EF_BracketCap", "EF_ClNut", "EF_ClScr", "EF_Insert", "EF_Rail",
@@ -1171,18 +1172,18 @@ STEPS = [
     (71, ("CR_GearRt",)),
     (72, ("CR_BlkScr",)),                                 # плита каретки к MGN9H спереди
     (75, ("EF_GearZ",)),
-    (80, ("Body_Prost", "Body_Pulley2", "BRG_2", "FR_Belt2", "FR_ShaftBushHi", "FR_ShaftWash",
+    (80, ("PR_Up", "Body_Pulley2", "BRG_2", "FR_Belt2", "FR_ShaftBushHi", "FR_ShaftWash",
           "FR_ShaftNut")),
     (90, ("Body_Rod", "RD_")),
-    # камера: пробка на конец болта вала, мачта на пробку
-    (93, ("CAM_Plug", "CAM_PlugNutM8", "CAM_Mast", "CAM_PlugScr", "CAM_PlugNut")),
-    # хомут датчика Холла предплечья — на мачту до её поперечного винта
+    # камера: шпилька в соединительную гайку вала, шайба, мачта с втулками
+    (93, ("CAM_Stud", "CAM_WashLo", "CAM_CenLo", "CAM_CenHi", "CAM_Mast")),
+    # хомут датчика Холла предплечья — на мачту до головы
     (93, ("EL_HallBr2", "EL_Hall2", "EL_HallScr2", "EL_HallNut2")),
     # голова надевается на мачту и зажимается на нужной высоте
-    (94, ("CAM_Head", "CAM_HeadScr", "CAM_HeadNut", "CAM_AxNut", "CAM_Servo", "CAM_SvScr")),
+    (94, ("CAM_WashHi", "CAM_StudNut", "CAM_StopIns", "CAM_Head", "CAM_HeadScr", "CAM_HeadNut", "CAM_AxNut", "CAM_Servo", "CAM_SvScr")),
     # ступица: гайки хомута в пазы, 625ZZ, ось M5 — ключом сверху через
     # открытое гнездо, пока консоли нет
-    (95, ("CAM_Hub", "CAM_HubNut", "CAM_Brg", "CAM_SpIn", "CAM_SpTop", "CAM_AxBolt")),
+    (95, ("CAM_StopMag", "CAM_StopScr", "CAM_StopNut", "CAM_Hub", "CAM_HubNut", "CAM_Brg", "CAM_SpIn", "CAM_SpTop", "CAM_AxBolt")),
     (96, ("CAM_Boom", "CAM_HubCap", "CAM_HubScr")),
     (97, ("CAM_Bracket", "CAM_BrScr", "CAM_BrNut", "CAM_Board", "CAM_Lens", "CAM_BoardScr")),
     (98, ("CAM_GearSv",)),                                # шестерня на шлиц — консоль сложена
@@ -1210,11 +1211,11 @@ SCREWS = [
     ("FR_MotScr", 1.5, 2.75, True),
     ("FR_BaseScr", 1.5, 3.1, True),
     ("HW_Vint", 1.5, 2.75, True), ("EH_Vint", 1.5, 2.75, True),
-    ("PV_Screw", 1.5, 2.75, False), ("RD_Vint", 1.1, 3.4, True),
+    ("PV_Screw", 2.9, 7.0, False), ("RD_Vint", 1.1, 3.4, True),
     ("EF_ClScr", 1.5, 2.75, True), ("CR_Screw", 2.3, 4.25, True),
     ("EF_SvScrZ", 1.5, 2.0, True), ("CR_SvScr", 1.5, 2.0, True),
     ("EF_RailScr", 1.5, 2.75, True), ("CR_BlkScr", 1.5, 2.75, True),
-    ("CAM_PlugScr", 1.5, 2.75, True),
+    ("CAM_StopScr", 1.5, 2.75, True),
     ("CAM_HeadScr", 1.5, 2.75, True), ("CAM_AxBolt", 2.3, 4.25, True),
     ("CAM_HubScr", 1.5, 2.75, True), ("CAM_BrScr", 1.5, 2.75, True),
     ("CAM_SvScr", 1.5, 2.0, True), ("CAM_BoardScr", 1.5, 1.9, True),
@@ -1317,9 +1318,9 @@ def report_screws(sts, report=True):
 SCREWS_SERVICE = ("FR_PlScr", "EL_HallScr")
 
 
-NUTS_CAPTIVE = ("CR_HolderNut", "EF_ClNut", "HW_Gayka", "EH_Gayka", "PV_Nut", "CAM_PlugNutM8",
+NUTS_CAPTIVE = ("CR_HolderNut", "EF_ClNut", "HW_Gayka", "EH_Gayka", "PV_Nut",
                 "CAM_HeadNut", "CAM_AxNut", "CAM_HubNut", "CAM_BrNut", "EL_HallNut")
-NUTS_OPEN = ("RD_Gayka", "CAM_PlugNut", "FR_ShaftNut")
+NUTS_OPEN = ("RD_Gayka", "FR_ShaftNut", "CAM_StudNut", "CAM_StopNut")
 # болты головкой в шестигранном гнезде: (болт, держатель) — не проворачиваются
 BOLTS_HEX = (("FR_ShaftBolt", "FR_Column"),)
 
@@ -1330,7 +1331,7 @@ def _holder(P, n, sh):
     big.scale(1.3, sh.BoundBox.Center)
     for m, x in P.items():
         if m == n or m.startswith(("FR_PlScr", "FR_ShaftBolt", "HW_Vint", "EH_Vint", "PV_Screw",
-                                    "EF_ClScr", "CAM_PlugScr", "CAM_HeadScr", "CAM_AxBolt",
+                                    "EF_ClScr", "CAM_Stud", "CAM_HeadScr", "CAM_AxBolt", "DK_",
                                     "CAM_HubScr", "CAM_BrScr", "CAM_Mast", "CAM_Boom",
                                     "EL_HallScr")):
             continue
@@ -1474,10 +1475,10 @@ def report_nuts(sts, report=True):
 # касание даёт нулевой объём, поэтому меряем расстояние.
 RUB_GAP = 0.2
 RUB_PAIRS = [
-    ("Body003", ["FR_ShaftBushLo", "FR_PlateA", "Body_Prost", "FR_ShaftBolt"]),
-    ("Body_Pulley2", ["Body_Prost", "FR_ShaftBushHi", "FR_ShaftBolt", "Body003", "Body_Cap",
-                      "FR_ShaftWash", "FR_ShaftNut", "CAM_Plug", "CAM_PlugNutM8"]),
-    ("Body_Elbow2", ["Body_Elbow", "Body_ElbowCap", "PV_Screw", "PV_Nut"]),
+    ("Body003", ["FR_ShaftBushLo", "FR_PlateA", "Body_Prost", "PR_Up", "FR_ShaftBolt"]),
+    ("Body_Pulley2", ["PR_Up", "FR_ShaftBushHi", "FR_ShaftBolt", "Body003", "Body_Cap",
+                      "FR_ShaftWash", "FR_ShaftNut", "CAM_WashLo"]),
+    ("Body_Elbow2", ["Body_Elbow", "Body_ElbowCap", "PV_Screw", "PV_Nut", "PV_SpIn"]),
     ("Body_Elbow2Cap", ["Body_ElbowCap", "Body_Elbow"]),
     ("Body_Rod", ["RD_VtulA", "RD_VtulB", "RD_ShaybaA", "RD_ShaybaB", "RD_GaykaA", "RD_GaykaB",
                   "RD_VintA", "RD_VintB", "Body_Pulley2", "Body_RodJoint", "Body_Cap",
@@ -1487,7 +1488,7 @@ RUB_PAIRS = [
     ("CR_Carriage", ["EF_Bracket", "EF_ServoZ", "EF_Rail", "EF_RailScr"]),
     ("CR_Block", ["EF_Bracket", "EF_RailScr"]),
     ("CAM_Hub", ["CAM_Head", "CAM_SpIn", "CAM_SpTop", "CAM_AxBolt", "CAM_Mast", "CAM_Servo",
-                 "CAM_SvScr", "CAM_HeadScr1", "CAM_HeadScr2"]),
+                 "CAM_SvScr", "CAM_HeadScr1", "CAM_HeadScr2", "CAM_StudNut", "CAM_WashHi"]),
     ("CAM_HubCap", ["CAM_Mast"]),
     ("CAM_Boom", ["CAM_AxBolt", "CAM_SpTop", "CAM_Mast"]),
     # датчики Холла: шкив и магнит идут над хомутом / под ним (грани плоские —
@@ -1556,7 +1557,8 @@ def gears(report=True):
 
 
 # ---------------------------------------------------------------------------
-MASS_FIXED = {"Body": 280.0, "Body001": 280.0, "EF_ServoZ": 9.0, "CR_ServoR": 9.0,
+MASS_FIXED = {"Body": 370.0, "Body001": 370.0,      # NEMA17 48 мм
+              "EL_Estop": 20.0, "EL_Switch": 7.0, "EF_ServoZ": 9.0, "CR_ServoR": 9.0,
               "CAM_Servo": 9.0, "CAM_Board": 12.0, "CAM_Lens": 6.0,
               "CR_Magnet": 45.0, "CR_Cup1": 1.0, "CR_Cup2": 1.0, "CR_Cup3": 1.0, "FR_Belt1": 4.0, "FR_Belt2": 4.0,
               # электроника (elektronika_etz.FCMacro) — по паспортам/весам, г
@@ -1565,10 +1567,12 @@ MASS_FIXED = {"Body": 280.0, "Body001": 280.0, "EF_ServoZ": 9.0, "CR_ServoR": 9.
               "EL_SB1": 1.0, "EL_SB2": 1.0, "EL_SB3": 1.0, "EL_Breadboard": 30.0,
               "EL_Pump": 60.0, "EL_Valve": 20.0, "EL_BatCells": 141.0, "EL_BatHolder": 25.0,
               "EL_Hall1": 1.0, "EL_Hall2": 1.0, "EL_MagS": 0.1, "EL_MagL": 0.1}
-RHO = [(("FR_Base", "FR_Plate"), 0.65),              # фанера берёзовая
+RHO = [(("DK_", "EL_Tie", "FR_Pult", "CAM_Cen", "PW_SpOut"), 1.24 * 0.6),
+       (("PR_Up", "PV_SpIn", "FR_ShaftBush"), 2.7),   # дюраль Ø12
+       (("FR_Base", "FR_Plate"), 0.65),              # фанера берёзовая
        (("FR_Std", "EL_PcbStd"), 8.5),                # латунные стойки
        (("EL_HallBr",), 1.24 * 0.6),
-       (("FR_Column", "CAM_Plug", "CAM_Head", "CAM_Hub", "CAM_Bracket",
+       (("FR_Column", "CAM_Head", "CAM_Hub", "CAM_Bracket",
          "CAM_GearSv", "EF_Bracket", "CR_Carriage", "Body003", "Body_Pulley2",
          "Body_Cap", "Body_Elbow", "Body_RodJoint", "Body_Rod", "EF_BracketCap", "CR_Gear",
          "EF_Gear", "Body_Prost", "CR_CupHolder"), 1.24 * 0.6),       # печать, заполнение ~60 %
