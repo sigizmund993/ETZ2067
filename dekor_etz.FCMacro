@@ -132,14 +132,14 @@ def on_features(doc):
     """Соты на деталях Part::Feature: крышки кронштейна Z и ступицы, пульт."""
     for name, w, axis in (("EF_BracketCap", 3.2, 6.4), ("CAM_HubCap", 3.2, 6.4)):
         o = doc.getObject(name)
-        bb = o.Shape.BoundBox
+        bb = o.Shape.optimalBoundingBox(False)      # BoundBox без сетки (headless) завышен на 0.4 мм
         n = int((bb.XLength - 5.0) // axis)
         ins = [hexa(w, bb.ZMax - DEPTH, bb.ZMax, bb.Center.x + (k - (n - 1) / 2.0) * axis, bb.Center.y) for k in range(n)]
         o.Shape = o.Shape.cut(ins)
         feat(doc, parent(o), "DK_%s" % name, "Декор_соты_%s" % o.Label, comp(ins), ORANGE)
     # пульт: соты на стенке -Y (наружу) и на стенке -X
     o = doc.getObject("FR_Pult")
-    bb = o.Shape.BoundBox
+    bb = o.Shape.optimalBoundingBox(False)      # BoundBox без сетки (headless) завышен на 0.4 мм
     ins = []
     r, p = 4.2, 8.6
     for i in range(-1, 2):
