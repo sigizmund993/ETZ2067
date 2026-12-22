@@ -39,3 +39,4 @@ sim/worlds/.*.wbproj
 sim/itogi/
 sim/**/__pycache__/
 __pycache__/
+sim/worlds/.start.lock
