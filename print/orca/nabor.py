@@ -20,7 +20,7 @@ D = {
  "03_homut_loktya_1": ("Body_Elbow", Zm, None), "04_homut_loktya_2": ("Body_Elbow2", Zp, None),
  "05_sharnir_tyagi": ("Body_RodJoint", Zm, None), "06_tyaga": ("Body_Rod", Zm, None),
  "07_stoyka_vala": ("FR_Column", Zm, None), "08_kronshteyn_Z": ("EF_Bracket", (1, 0, 0), None),
- "09_karetka_Z": ("CR_Carriage", Zm, None), "10_golova_machty": ("CAM_Head", Zm, None),
+ "09_karetka_Z": ("CR_Carriage", Zm, "DK_CR_Carriage"), "10_golova_machty": ("CAM_Head", Zm, None),
  "11_stupitsa_konsoli": ("CAM_Hub", Zp, None), "12_kronshteyn_kamery": ("CAM_Bracket", (0.0868, -0.9962, 0), None),
  "13_kryshka_shkiva": ("Body_Cap", Zp, "DK_Cap"), "14_kryshka_loktya_1": ("Body_ElbowCap", Zp, "DK_ElbowCap"),
  "15_kryshka_loktya_2": ("Body_Elbow2Cap", Zp, "DK_Elbow2Cap"), "16_kryshka_sharnira": ("Body_RodJointCap", Zp, "DK_RodJointCap"),

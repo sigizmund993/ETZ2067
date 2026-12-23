@@ -137,18 +137,31 @@ def on_features(doc):
         ins = [hexa(w, bb.ZMax - DEPTH, bb.ZMax, bb.Center.x + (k - (n - 1) / 2.0) * axis, bb.Center.y) for k in range(n)]
         o.Shape = o.Shape.cut(ins)
         feat(doc, parent(o), "DK_%s" % name, "Декор_соты_%s" % o.Label, comp(ins), ORANGE)
-    # пульт: соты на стенке -Y (наружу) и на стенке -X
+    # каретка: столбик сот на лицевой грани плиты, между винтами рельсовой каретки
+    o = doc.getObject("CR_Carriage")
+    xf = doc.getObject("CR_BlkScr1").Placement.Base.x          # лицевая грань плиты
+    zc = sum(doc.getObject("CR_BlkScr%d" % k).Placement.Base.z for k in (1, 2, 3, 4)) / 4.0
+    ins = []
+    for k in range(-1, 3):
+        h = hexa(3.2, -DEPTH, 0.0)
+        h.rotate(V(0, 0, 0), V(0, 1, 0), 90)
+        h.translate(V(xf, 0, zc + 6.6 * k))
+        ins.append(h)
+    o.Shape = o.Shape.cut(ins)
+    feat(doc, parent(o), "DK_CR_Carriage", "Декор_соты_каретки", comp(ins), ORANGE)
+    # пульт: соты на длинной стенке +Y (наружу, к захвату на парковке)
     o = doc.getObject("FR_Pult")
-    bb = o.Shape.optimalBoundingBox(False)      # BoundBox без сетки (headless) завышен на 0.4 мм
+    bb = o.Shape.optimalBoundingBox(False)
     ins = []
     r, p = 4.2, 8.6
-    for i in range(-1, 2):
+    for i in range(-2, 3):
         for j in range(4):
-            x = bb.Center.x + (i + (0.5 if j % 2 else 0.0)) * p - p / 4.0
-            z = bb.ZMin + 13.0 + j * p * math.sqrt(3) / 2.0
+            if j % 2 and i == 2:
+                continue
+            x = bb.Center.x + (i + (0.5 if j % 2 else 0.0)) * p
             h = hexa(r, 0, DEPTH)
-            h.rotate(V(0, 0, 0), V(1, 0, 0), -90)              # плоскость сот -> XZ, толщина +Y
-            h.translate(V(x, bb.YMin, z))
+            h.rotate(V(0, 0, 0), V(1, 0, 0), 90)               # толщина -Y; вершины сот — по Z
+            h.translate(V(x, bb.YMax, bb.ZMin + 11.0 + j * p * math.sqrt(3) / 2.0))
             ins.append(h)
     o.Shape = o.Shape.cut(ins)
     feat(doc, parent(o), "DK_Pult", "Декор_соты_пульта", comp(ins), ORANGE)

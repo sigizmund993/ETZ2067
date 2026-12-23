@@ -101,6 +101,7 @@ ALLOWED = [
     ("CAM_Servo", "CAM_GearSv"),
     # резьба латунных стоек не смоделирована (отверстие Ø2.5 под метчик)
     ("FR_PlScr", "FR_Std"), ("FR_BaseScr", "FR_Std"),
+    ("FR_BaseScrE", "EL_PcbStd"),
 ]
 
 
@@ -265,7 +266,7 @@ GROUPS = {
                  ("HW_", "PV_", "EH_Vint_E1", "EH_Gayka_E1")),
     "lever": ({"Body_Pulley2", "EL_MagL", "DK_Scale"}, ("RD_VintA", "RD_VtulA", "RD_BrgA", "RD_ShaybaA", "RD_GaykaA")),
     "forearm": ({"Body_Elbow2", "Body_Elbow2Cap", "Body_Tube2", "Body_RodJoint", "Body_RodJointCap",
-                 "DK_Elbow2Cap", "DK_RodJointCap", "DK_EF_BracketCap"},
+                 "DK_Elbow2Cap", "DK_RodJointCap", "DK_EF_BracketCap", "DK_CR_Carriage"},
                 ("EH_Vint_E2", "EH_Gayka_E2", "EH_Vint_RJ", "EH_Gayka_RJ", "RD_VintB", "RD_VtulB",
                  "RD_BrgB", "RD_ShaybaB", "RD_GaykaB", "EF_", "CR_", "PW_")),
     "rod": ({"Body_Rod"}, ()),
@@ -832,6 +833,7 @@ def tz(report=True):
 # Поза парковки — в ней робот ставят на полигон до старта и в неё же
 # программа возвращает руку после финиша (п. 3.1 ЕТЗ, 10-11 кл.).
 PARK = (136.0, 100.0)          # t1 (плечо), q2 (угол в локте), град: рука сложена
+PARK_MZ_LOW = 10.0              # на парковке захват висит над фанерой: губа не ниже 10 мм над полем (фанера — 6)
                                # позади-слева от оси, захват — за фанерой над полигоном.
                                # Прежняя поза (-100, 90) держала узел над полосой
                                # зоны 2 (80 мм на узел ~70) — запас 5 мм, при
@@ -864,7 +866,7 @@ def park(report=True):
     oc = set_cam(e.CamStow.Value)          # до старта и после финиша консоль сложена
     k = -1                                 # номер позы — для шардов
     npath = 0
-    for mz in (38.6, 4.0):
+    for mz in (38.6, PARK_MZ_LOW):
         old = set_magnet(mz)
         P = parts()
         set_magnet(old)
@@ -1151,7 +1153,7 @@ STEPS = [
     (20, ("FR_PlateA", "Body", "FR_MotScrA")),            # мотор 1 к плите на столе
     (21, ("FR_PlateB", "Body001", "FR_MotScrB")),            # мотор 2 под плитой, винты сверху
     (30, ("Pulley", "Driver2")),
-    (33, ("FR_Base", "FR_Std", "FR_Column", "FR_BaseIns", "FR_BaseScr", "FR_Pult",
+    (33, ("FR_Base", "FR_Std", "FR_Column", "FR_BaseIns", "FR_BaseScr", "EL_PcbStd", "FR_Pult",
           "FR_ShaftBolt")),             # стойки на фанеру снизу; болт вала — головкой в колонну
     # хомут датчика Холла плеча — на колонну до шкива 1 (надевается сверху)
     (34, ("EL_HallBr1", "EL_Hall1", "EL_HallScr1", "EL_HallNut1")),

@@ -3,19 +3,18 @@
 драйверами в гнёздах, дисплеем, кнопками и индикаторами; под ней на фанере —
 аккумулятор, помпа и клапан; рядом — макетная плата 400 (ЕТЗ п. 3.6).
 
-Запускать ПОСЛЕ uzly_etz.FCMacro (основание с удлинением назад — Etz.BaseRear*,
-шкивы, плита 2). Детали — Part::Feature с префиксом EL_ в App::Part
+Запускать ПОСЛЕ uzly_etz.FCMacro (основание, шкивы, плита 2). Детали — Part::Feature с префиксом EL_ в App::Part
 «Электроника» (Part_Elec).
 
 Где что стоит и почему:
-- Всё — на удлинении фанеры за моторами (x -75..-185, y -25..-205). Туда
-  рука не заходит ни в одной позе: плечо — только -110..138°, предплечье
-  на парковке и при переезде проходит при y >= -19 (захват на парковке
-  висит у (-108, 15)).
+- Плата — в левом заднем углу квадратного основания (x -145..-35, y -171..-46):
+  туда рука не заходит ни в одной позе (карта хода — плечо -114..138°). USB
+  контроллера — у левого края. Макетка — в правом заднем углу, до разъёмов А/Б/В
+  ~90 мм; захват на парковке висит между ней и пультом, у (-108, 15), магнит вверху.
 - Плата на латунных стойках M3x35 (низ платы z 34): под ней по фанере —
   аккумулятор 3S, помпа и клапан (выше всех помпа, 27).
 - Кнопка останова (грибок 16 мм) и клавишный выключатель — на печатном
-  пульте (FR_Pult) у правого заднего угла, провода — на X4 и X3 платы.
+  пульте (FR_Pult) у правого края платы, провода — на X4 и X3 платы.
 - АКБ, помпа и клапан притянуты кабельными стяжками сквозь пазы фанеры
   (TIES в uzly_etz), макетка — на своём клеевом слое.
 - Датчики Холла A3144 (TO-92UA) — на печатных разрезных хомутах соосно
@@ -42,9 +41,9 @@ BRASS = (0.80, 0.62, 0.20)
 DARK = (0.12, 0.12, 0.12)
 STEEL = (0.75, 0.75, 0.78)
 
-# плата приводов (125 x 110) за моторами: KiCad (u вправо, v вниз) ->
-# x = -75 - v (верхний край — к моторам), y = -25 - u
-PCB_X0, PCB_Y0 = -75.0, -25.0
+# плата приводов (125 x 110): KiCad (u вправо, v вниз) -> x = X0 + v, y = Y0 + u
+# (X0, Y0 и отверстия — PCB_AT, PCB_HOLES в uzly_etz: там же винты сквозь фанеру)
+PCB_X0, PCB_Y0 = -145.0, -171.0
 BASE_TOP = -1.0                      # уточняется по FR_Base в main()
 PCB_STD = 35.0                       # латунные стойки M3x35
 PCB_Z = BASE_TOP + PCB_STD           # низ платы
@@ -162,15 +161,15 @@ def load_board():
     sub = max(sols, key=lambda s: s.BoundBox.XLength * s.BoundBox.YLength)
     bb = sub.BoundBox
     # KiCad STEP: X = u + X0, Y = -v + Y0  ->  робот: x = PCB_X0 - v, y = PCB_Y0 - u
-    comp.rotate(V(0, 0, 0), V(0, 0, 1), -90)
-    # после поворота: x = Y, y = -X; совмещаем край u=0 (X = bb.XMin) и v=0 (Y = bb.YMax)
+    comp.rotate(V(0, 0, 0), V(0, 0, 1), 90)
+    # после поворота: x = -Y, y = X; совмещаем край u=0 (X = bb.XMin) и v=0 (Y = bb.YMax)
     dz = PCB_Z - bb.ZMin
-    comp.translate(V(PCB_X0 - bb.YMax, PCB_Y0 + bb.XMin, dz))
+    comp.translate(V(PCB_X0 + bb.YMax, PCB_Y0 - bb.XMin, dz))
     return comp, (colors if colors and len(colors) == len(comp.Faces) else None)
 
 
 def uv(u, v, z=0.0):
-    return V(PCB_X0 - v, PCB_Y0 - u, z)
+    return V(PCB_X0 + v, PCB_Y0 + u, z)
 
 
 def rect(u0, u1, v0, v1, z0, z1):
@@ -235,7 +234,7 @@ def standoffs(doc, P, base_top):
 def under(doc, P, base_top):
     z = base_top
     # аккумулятор 3S (3x18650 в держателе), банки вдоль y
-    x0, y0 = -170.0, -113.0
+    x0, y0 = -112.0, -162.0
     hol = box(x0, x0 + 58.0, y0, y0 + 78.0, z, z + 21.0)
     hol = hol.cut(box(x0 + 1.2, x0 + 56.8, y0 + 1.5, y0 + 76.5, z + 2.0, z + 22.0))
     feat(doc, P, "EL_BatHolder", "Аккумулятор_3S_держатель", hol, DARK)
@@ -243,18 +242,18 @@ def under(doc, P, base_top):
              for k in range(3)]
     feat(doc, P, "EL_BatCells", "Аккумулятор_3S_18650x3", cells[0].fuse(cells[1:]), (0.15, 0.35, 0.80))
     # вакуумная помпа 6 В: мотор Ø24 x 32 + головка 27 x 27 x 27, лёжа вдоль y
-    px, pz = -91.5, z + 13.5
-    pump = cyl_y(12.0, -100.0, -68.0, px, pz).fuse(box(px - 13.5, px + 13.5, -68.0, -41.0, z, z + 27.0))
+    px, pz = -129.5, z + 13.5
+    pump = cyl_y(12.0, -129.0, -97.0, px, pz).fuse(box(px - 13.5, px + 13.5, -156.0, -129.0, z, z + 27.0))
     for dx in (-5.0, 5.0):
-        pump = pump.fuse(cyl_y(2.0, -41.0, -35.0, px + dx, z + 20.0))
+        pump = pump.fuse(cyl_y(2.0, -162.0, -156.0, px + dx, z + 20.0))
     feat(doc, P, "EL_Pump", "Помпа_вакуумная_6В", pump, DARK)
     # клапан сброса 6 В, нормально открытый
-    vl = box(-106.0, -76.0, -125.0, -112.0, z, z + 13.0).fuse(cyl(6.0, z + 13.0, z + 26.0, -91.0, -118.5))
+    vl = box(-143.0, -113.0, -85.0, -72.0, z, z + 13.0).fuse(cyl(6.0, z + 13.0, z + 26.0, -128.0, -78.5))
     feat(doc, P, "EL_Valve", "Клапан_6В_НО", vl, (0.30, 0.30, 0.32))
     # макетная плата 400 точек (ЕТЗ п. 3.6) — рядом с разъёмами А, Б, В
-    # (правый край платы, y -150)
+    # (край платы y -46) не ставим: там пульт; захват на парковке — левее неё, у (-108, 15)
     feat(doc, P, "EL_Breadboard", "Макетная_плата_400_точек",
-         box(-185.0 + 1.0, -185.0 + 83.5, -205.0 + 1.0, -205.0 + 55.5, z, z + 8.5), (0.95, 0.95, 0.93))
+         box(-146.0, -63.5, 43.0, 97.5, z, z + 8.5), (0.95, 0.95, 0.93))
 
 
 def fasten(doc, P, base_top, base_bot):
@@ -263,8 +262,10 @@ def fasten(doc, P, base_top, base_bot):
     import io, re
     src = io.open(os.path.join(HERE, "uzly_etz.FCMacro"), encoding="utf-8").read()
     ns = {}
-    for n in ("TIES", "PULT"):
+    for n in ("TIES", "PULT", "PCB_AT"):
         exec(re.search(r"^%s = \(.*?\)$(?=\n[#A-Z\n])" % n, src, re.S | re.M).group(0), ns)
+    if ns["PCB_AT"] != (PCB_X0, PCB_Y0):
+        raise RuntimeError("положение платы: PCB_AT в uzly_etz не равно PCB_X0, PCB_Y0")
     for k, (x0, x1, y, h) in enumerate(ns["TIES"]):
         t, z1 = 1.1, base_top + h
         zb = base_bot + 0.7
@@ -272,13 +273,13 @@ def fasten(doc, P, base_top, base_bot):
         band = band.cut(box(x0 - 0.7, x1 + 0.7, y - 2, y + 2, zb + t, z1 + 0.2))
         feat(doc, P, "EL_Tie%d" % (k + 1), "Стяжка_кабельная_2.5_%d" % (k + 1), band, DARK)
     x0, x1, y0, y1, hp = ns["PULT"]
-    xc, zt = (x0 + x1) / 2.0, base_top + hp
-    es = cyl(8.0, zt - 28.0, zt, xc, y1 - 17.0).fuse([cyl(9.5, zt, zt + 2.0, xc, y1 - 17.0),
-                                                      cyl(6.0, zt + 2.0, zt + 12.0, xc, y1 - 17.0),
-                                                      cyl(14.0, zt + 12.0, zt + 21.0, xc, y1 - 17.0)])
+    xe, ym, zt = x0 + 17.0, (y0 + y1) / 2.0, base_top + hp
+    es = cyl(8.0, zt - 28.0, zt, xe, ym).fuse([cyl(9.5, zt, zt + 2.0, xe, ym),
+                                                      cyl(6.0, zt + 2.0, zt + 12.0, xe, ym),
+                                                      cyl(14.0, zt + 12.0, zt + 21.0, xe, ym)])
     feat(doc, P, "EL_Estop", "Кнопка_останова_16мм_грибок_с_фиксацией", es, (0.85, 0.08, 0.05))
-    sw = box(xc - 9.5, xc + 9.5, y0 + 8.2, y0 + 21.0, zt - 14.0, zt).fuse(
-        box(xc - 10.5, xc + 10.5, y0 + 7.1, y0 + 22.1, zt, zt + 1.8))
+    sw = box(x1 - 21.0, x1 - 8.2, ym - 9.5, ym + 9.5, zt - 14.0, zt).fuse(
+        box(x1 - 22.1, x1 - 7.1, ym - 10.5, ym + 10.5, zt, zt + 1.8))
     feat(doc, P, "EL_Switch", "Выключатель_клавишный_KCD11", sw, DARK)
 
 
@@ -436,8 +437,8 @@ def main():
         # верх фанеры: пол полигона + 6 мм
         base_top = doc.getObject("Etz").FloorZ.Value + 6.0
     e = doc.getObject("Etz")
-    if not hasattr(e, "BaseRearX0") or e.BaseRearX0.Value > -180:
-        print("!! основание без удлинения назад (Etz.BaseRear*): сначала uzly_etz.FCMacro")
+    if e.BaseX0.Value > PCB_X0:
+        print("!! основание мало для платы (Etz.BaseX0): сначала uzly_etz.FCMacro")
     PCB_Z = base_top + PCB_STD
     comp, colors = load_board()
     App.setActiveDocument(doc.Name)

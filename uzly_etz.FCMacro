@@ -61,19 +61,13 @@ INPUTS = [
     ("BaseT", "App::PropertyLength", "3 Станина", 6.0, "Толщина основания"),
     ("PlateAT", "App::PropertyLength", "3 Станина", 6.0,
      "Толщина плиты мотора 1 — фанера (плита мотора 2 — Drive.Plate2T)"),
-    ("BaseX0", "App::PropertyDistance", "3 Станина", -75.0,
+    ("BaseX0", "App::PropertyDistance", "3 Станина", -149.0,
      "Задний край основания (x робота). Чем дальше назад — тем устойчивее"),
     ("BaseFront", "App::PropertyLength", "3 Станина", 45.0,
      "Передний край основания — на столько впереди оси шкивов. Ось на "
      "полигоне x = PolyShaftX (300), граница зоны 1 — x 350"),
-    ("BaseY0", "App::PropertyDistance", "3 Станина", -90.0, "Левый край основания"),
-    ("BaseY1", "App::PropertyDistance", "3 Станина", 135.0, "Правый край основания"),
-    ("BaseRearX0", "App::PropertyDistance", "3 Станина", -185.0,
-     "Удлинение основания назад под электронику (за моторами): задний край. "
-     "На полигоне x = PolyShaftX + (BaseRearX0 - ось шкивов) — не меньше 3 (зона 1)"),
-    ("BaseRearY0", "App::PropertyDistance", "3 Станина", -205.0, "Удлинение назад: левый край"),
-    ("BaseRearY1", "App::PropertyDistance", "3 Станина", -25.0,
-     "Удлинение назад: правый край. Дальше по y — захват на парковке (висит у y +15)"),
+    ("BaseY0", "App::PropertyDistance", "3 Станина", -175.0, "Левый край основания"),
+    ("BaseY1", "App::PropertyDistance", "3 Станина", 125.0, "Правый край основания"),
     ("TensionSlot", "App::PropertyLength", "3 Станина", 2.0,
      "Ход натяжения ремня в каждую сторону (пазы плит под винты стоек)"),
     ("CamStow", "App::PropertyAngle", "4 Камера", 95.0,
@@ -96,6 +90,9 @@ def ensure_vs(doc):
     if vs is None:
         vs = doc.addObject("App::VarSet", VE)
         vs.Label = "Etz"
+    if hasattr(vs, "BaseRearX0"):          # прежнее основание буквой «Г» -> квадрат 300 x 300
+        for n in ("BaseRearX0", "BaseRearY0", "BaseRearY1", "BaseX0", "BaseY0", "BaseY1"):
+            vs.removeProperty(n)
     for name, typ, grp, default, tip in INPUTS:
         if not hasattr(vs, name):
             vs.addProperty(typ, name, grp, tip)
@@ -184,11 +181,16 @@ HUB_CAP = 8.0                     # крышка хомута консоли н�
 HUB_GAP = 0.3                     # зазор крышка — седло: есть что затягивать
 SLEEVE_H = 40.0                   # хомут головы на мачте
 # стяжки (2.5 мм) сквозь пазы фанеры: (x0, x1, y, верх над фанерой) — АКБ, помпа, клапан
-TIES = ((-170.0, -112.0, -96.0, 21.0), (-170.0, -112.0, -45.0, 21.0), (-105.0, -78.0, -60.0, 27.0),
-        (-106.0, -76.0, -118.5, 26.0))
-# пульт: кнопка останова 16 мм и клавишный выключатель (x0, x1, y0, y1, высота над фанерой)
-PULT = (-100.0, -66.0, -204.0, -152.0, 48.0)
-PULT_SCR = ((-93.0, -178.0), (-73.0, -178.0))
+TIES = ((-112.0, -54.0, -101.0, 21.0), (-112.0, -54.0, -152.0, 21.0), (-143.0, -116.0, -137.0, 27.0),
+        (-143.0, -113.0, -78.5, 26.0))
+# плата приводов: угол (u 0, v 0) KiCad и крепёжные отверстия (u, v); x = X0 + v, y = Y0 + u —
+# USB контроллера смотрит на левый край основания, разъёмы А/Б/В — на макетную плату
+PCB_AT = (-145.0, -171.0)
+PCB_HOLES = ((4.0, 4.0), (121.0, 4.0), (4.0, 106.0), (121.0, 106.0))
+# пульт: кнопка останова 16 мм (у края x0) и клавишный выключатель (x0, x1, y0, y1, высота над фанерой).
+# Между платой и захватом на парковке: рука здесь не проходит ни в одной позе
+PULT = (-94.0, -42.0, -44.0, -10.0, 48.0)
+PULT_SCR = ((-68.0, -37.0), (-68.0, -17.0))
 BOOM_D, BOOM_T = 10.0, 1.0                         # консоль: Al труба Ø10x1 (как рука)
 CAM_GEAR_HUB, CAM_GEAR_SV = 26, 13                 # z26 на ступице <- z13 на SG90 (i = 2, как поворот захвата)
 CAM_PCB, CAM_HOLE = 38.0, 34.0    # плата USB-камеры 38x38, крепёж M2 по 34x34
@@ -527,13 +529,7 @@ def build_frame(doc, d, e):
     #     Всё притянуто СНИЗУ потайными винтами (головки утоплены в
     #     зенковки, низ фанеры гладкий — робот стоит на полигоне ровно).
     base = rounded_rect(e.BaseX0.Value, S.x + e.BaseFront.Value, e.BaseY0.Value, e.BaseY1.Value,
-                        fl, top, 8.0)
-    if e.BaseRearX0.Value < e.BaseX0.Value - 1.0:
-        # удлинение назад под плату электроники: за моторами, в стороне от
-        # захвата на парковке; заходит под основное на 10 мм — одна деталь
-        rear = rounded_rect(e.BaseRearX0.Value, e.BaseX0.Value + 10.0, e.BaseRearY0.Value,
-                            e.BaseRearY1.Value, fl, top, 8.0)
-        base = base.fuse(rear).removeSplitter()
+                        fl, top, 10.0)
     foot_t = 7.0                                           # подошва стойки вала: вставка 5 + 2
     col_r = 12.0
     col_f = 23.0                                           # полуширина подошвы: держит момент вылета руки
@@ -599,7 +595,8 @@ def build_frame(doc, d, e):
     feat(doc, part, "FR_Column", "Стойка_вала_печать", col.removeSplitter(), PLA)
 
     # фанера: отверстия под потайные винты (зенковка снизу)
-    csk_pts = col_ins + [(p.x, p.y) for p, _, _, _, _, _ in stands] + list(PULT_SCR)
+    pcb_pts = [(PCB_AT[0] + v, PCB_AT[1] + u) for u, v in PCB_HOLES]
+    csk_pts = col_ins + [(p.x, p.y) for p, _, _, _, _, _ in stands] + list(PULT_SCR) + pcb_pts
     pcuts = []
     for x, y in csk_pts:
         pcuts += [cyl(M3["hole"] / 2.0, fl - 1, top + 1, x, y),
@@ -627,20 +624,25 @@ def build_frame(doc, d, e):
     x0, x1, y0, y1, hp = PULT
     pult = rounded_rect(x0, x1, y0, y1, top, top + hp, 5.0).cut(
         rounded_rect(x0 + 2.4, x1 - 2.4, y0 + 2.4, y1 - 2.4, top - 1, top + hp - 3.0, 2.8))
-    for x, y in PULT_SCR:                                  # бобышки вставок у боковых стенок
+    ym = (y0 + y1) / 2.0
+    for x, y in PULT_SCR:                                  # бобышки вставок у длинных стенок
         b_ = cyl(4.0, top, top + 9.0, x, y)
-        pult = pult.fuse(b_.fuse(box(min(x, x0 + 1 if x < (x0 + x1) / 2 else x), max(x, x1 - 1 if x > (x0 + x1) / 2 else x),
-                                     y - 4.0, y + 4.0, top, top + 9.0)))
+        pult = pult.fuse(b_.fuse(box(x - 4.0, x + 4.0, y0 + 1 if y < ym else y, y if y < ym else y1 - 1, top, top + 9.0)))
     pult = pult.cut([cyl(INSERT_D / 2.0, top - 1, top + INSERT_L + 0.5, x, y) for x, y in PULT_SCR] +
-                    [cyl(8.1, top + hp - 5, top + hp + 1, (x0 + x1) / 2, y1 - 17.0),
-                     box((x0 + x1) / 2 - 9.7, (x0 + x1) / 2 + 9.7, y0 + 8.0, y0 + 21.2, top + hp - 5, top + hp + 1),
-                     box((x0 + x1) / 2 - 7.0, (x0 + x1) / 2 + 7.0, y1 - 5, y1 + 1, top - 1, top + 10.0)])
+                    [cyl(8.1, top + hp - 5, top + hp + 1, x0 + 17.0, ym),
+                     box(x1 - 21.2, x1 - 8.0, ym - 9.7, ym + 9.7, top + hp - 5, top + hp + 1),
+                     box(x1 - 18.0, x1 - 6.0, y0 - 1, y0 + 5, top - 1, top + 10.0)])
     feat(doc, part, "FR_Pult", "Пульт_печать", soften(pult.removeSplitter(), 1.2, (top + hp,), "пульт"), PLA)
     for j, (x, y) in enumerate(PULT_SCR):
         o = feat(doc, part, "FR_BaseInsP%d" % (j + 1), "Вставка_резьбовая_M3x5_пульт_%d" % (j + 1),
                  tube(INSERT_D / 2.0, 1.5, 0, INSERT_L), (0.80, 0.62, 0.20))
         o.Placement.Base = V(x, y, top)
         o = feat(doc, part, "FR_BaseScrP%d" % (j + 1), "Винт_осн_M3x%d_ISO10642_пульт_%d" % (CSK_L, j + 1),
+                 csk_screw(M3, CSK_L), DARK)
+        o.Placement = App.Placement(V(x, y, fl + CSK_SINK), down)
+
+    for j, (x, y) in enumerate(pcb_pts):                   # стойки платы M3x35 (их ставит elektronika_etz)
+        o = feat(doc, part, "FR_BaseScrE%d" % (j + 1), "Винт_осн_M3x%d_ISO10642_плата_%d" % (CSK_L, j + 1),
                  csk_screw(M3, CSK_L), DARK)
         o.Placement = App.Placement(V(x, y, fl + CSK_SINK), down)
 
@@ -759,6 +761,37 @@ def build_frame(doc, d, e):
     return part
 
 
+def prism(pts, ax, a0, a1):
+    """Призма по контуру: ax "x" — контур (y, z), "y" — (x, z), "z" — (x, y); от a0 до a1 вдоль оси."""
+    f = {"x": lambda p: V(a0, p[0], p[1]), "y": lambda p: V(p[0], a0, p[1]), "z": lambda p: V(p[0], p[1], a0)}[ax]
+    w = [f(p) for p in pts]
+    d = {"x": V(a1 - a0, 0, 0), "y": V(0, a1 - a0, 0), "z": V(0, 0, a1 - a0)}[ax]
+    return Part.Face(Part.makePolygon(w + [w[0]])).extrude(d)
+
+
+def oct_pts(a0, a1, b0, b1, c, c2=None):
+    """Прямоугольник со срезанными углами: c — у b0 и b1 (c2 — у b1, если задан)."""
+    c2 = c if c2 is None else c2
+    return [(a0 + c, b0), (a1 - c, b0), (a1, b0 + c), (a1, b1 - c2), (a1 - c2, b1), (a0 + c2, b1), (a0, b1 - c2), (a0, b0 + c)]
+
+
+def hex_pts(a, b, r, rot=0.0):
+    return [(a + r * math.cos(math.radians(60 * k + rot)), b + r * math.sin(math.radians(60 * k + rot))) for k in range(6)]
+
+
+def hull_pts(pts):
+    """Выпуклая оболочка точек (x, y), против часовой."""
+    pts = sorted(set((round(x, 4), round(y, 4)) for x, y in pts))
+    def half(it):
+        h = []
+        for p in it:
+            while len(h) > 1 and (h[-1][0] - h[-2][0]) * (p[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0]) <= 1e-9:
+                h.pop()
+            h.append(p)
+        return h[:-1]
+    return half(pts) + half(pts[::-1])
+
+
 # ---------------------------------------------------------------------------
 # Рабочий узел
 # ---------------------------------------------------------------------------
@@ -800,20 +833,42 @@ def build_effector(doc, d, e):
     # он при магните вверху. От высоты руки это не зависит: рука может
     # стоять низко, а каретка всё равно ходит от поля +4 до +38.6
     rail_z1 = max(tz + capt, rz1)
-    clamp = box(CL_X0, GP_X1, -hw, hw, tz - bot, tz)
-    plate = box(GP_X0, GP_X1, -GP_HW, GP_HW, rail_z0, rail_z1)
-    ribs = []
-    if rail_z0 + 8 < tz - bot:      # пластина ниже хомута: косынка снизу по оси
-        ribs.append(Part.Face(Part.makePolygon(
-            [V(CL_X0 + 6, -2, tz - bot), V(GP_X0, -2, tz - bot),
-             V(GP_X0, -2, rail_z0 + 8), V(CL_X0 + 6, -2, tz - bot)])).extrude(V(0, 4, 0)))
-    # боковые косынки за пластиной на всю её высоту — снаружи хомута (|y| > hw),
-    # мимо винтов крышки и SG90 №1
-    for y0 in (GP_HW - 4.0, -GP_HW):
-        ribs.append(Part.Face(Part.makePolygon(
-            [V(GP_X0 - 10, y0, tz - bot), V(GP_X0, y0, rail_z0 + 4), V(GP_X0, y0, rail_z1 - 4),
-             V(GP_X0 - 10, y0, tz + capt), V(GP_X0 - 10, y0, tz - bot)])).extrude(V(0, 4, 0)))
-    rib = ribs[0].fuse(ribs[1:]) if len(ribs) > 1 else ribs[0]
+    cap_gap = 0.5                               # щёки -> крышка хомута
+    clamp = box(CL_X0, GP_X1, -hw - cap_gap - 0.2, hw + cap_gap + 0.2, tz - bot, tz)
+    plate = prism(oct_pts(-GP_HW, GP_HW, rail_z0, rail_z1, 6.0), "x", GP_X0, GP_X1)
+    # щёки по бокам хомута: от хомута плавно сходят на нет к концам пластины;
+    # окна-соты облегчают (в них же — кабельные стяжки). Печать — на боку,
+    # щекой на столе: окна вертикальные, без поддержек
+    ck_d0, ck_d1 = 0.02, GP_X0 - CL_X0 - 2.0
+    zc0, zc1 = tz - bot, tz + capt
+    ze0, ze1 = rail_z0 + 6.5, rail_z1 - 6.5
+
+    def ck_depth(z):
+        s_ = (z - ze0) / (zc0 - ze0) if z < zc0 else (ze1 - z) / (ze1 - zc1) if z > zc1 else 1.0
+        return ck_d0 + (ck_d1 - ck_d0) * max(0.0, min(1.0, s_)) ** 1.7
+
+    def ck_curve(za, zb):
+        c = Part.BSplineCurve()
+        c.interpolate([V(GP_X0 - ck_depth(za + (zb - za) * k / 12.0), 0, za + (zb - za) * k / 12.0) for k in range(13)])
+        return c.toShape()
+    ck_w = Part.Wire(Part.__sortEdges__([
+        ck_curve(ze0, zc0), Part.makeLine(V(GP_X0 - ck_d1, 0, zc0), V(GP_X0 - ck_d1, 0, zc1)), ck_curve(zc1, ze1),
+        Part.makeLine(V(GP_X0 - ck_d0, 0, ze1), V(GP_X0 + 1, 0, ze1)), Part.makeLine(V(GP_X0 + 1, 0, ze1), V(GP_X0 + 1, 0, ze0)),
+        Part.makeLine(V(GP_X0 + 1, 0, ze0), V(GP_X0 - ck_d0, 0, ze0))]))
+    cheek = Part.Face(ck_w).extrude(V(0, GP_HW - hw - cap_gap, 0))
+    wins = []
+    r_, pt_ = 3.3, 7.4                                  # соты: R, шаг (перемычка 1.7)
+    for iz in range(-20, 21):
+        zw = (zc1 + 1.8 + r_) + iz * pt_ * math.sqrt(3) / 2.0
+        for ix in range(5):
+            xw = GP_X0 - 2.2 - r_ * 0.87 - (ix + (0.5 if iz % 2 else 0.0)) * pt_
+            hp = hex_pts(xw, zw, r_, 30.0)
+            if all(ze0 < z_ < ze1 and not zc0 - 1.5 < z_ < zc1 + 1.5 and x_ > GP_X0 - ck_depth(z_) + 2.0 for x_, z_ in hp):
+                wins.append(prism(hp, "y", -GP_HW - 1, GP_HW + 1))
+    ck1, ck2 = cheek.copy(), cheek.copy()
+    ck1.translate(V(0, hw + cap_gap, 0))
+    ck2.translate(V(0, -GP_HW, 0))
+    cheeks = [c_.cut(wins) if wins else c_ for c_ in (ck1, ck2)]
     # фланец SG90 №1: лапки ложатся на его заднюю грань x = SERVO_FLANGE_X
     sv_z0 = zp - SG_AXIS_Y                     # где у серво y_s = 0
     fl_y0, fl_y1 = GP_HW - 1.0, y_zp + 5.9 + 3.0
@@ -821,11 +876,12 @@ def build_effector(doc, d, e):
     # фланец вынесен вперёд пластины (шестерня Z должна попасть на рейку
     # каретки, а та теперь стоит на MGN9H); за его передней стенкой —
     # карман под лапки, сзади открыт: туда заходит отвёртка
-    flange = box(GP_X0, SERVO_FLANGE_X + 4.0, fl_y0, fl_y1, fl_z0, fl_z1)
+    flange = prism([(fl_y0, fl_z0), (fl_y1 - 3.0, fl_z0), (fl_y1, fl_z0 + 3.0), (fl_y1, fl_z1 - 3.0),
+                    (fl_y1 - 3.0, fl_z1), (fl_y0, fl_z1)], "x", GP_X0, SERVO_FLANGE_X + 4.0)
     win = box(GP_X0 - 1, SERVO_FLANGE_X + 5.0, y_zp - 5.9 - 0.3, y_zp + 5.9 + 0.3,
               sv_z0 - 0.3, sv_z0 + 22.5 + 0.3)
     tabs = box(GP_X0 - 1, SERVO_FLANGE_X, y_zp - 6.2, y_zp + 6.2, sv_z0 - 5.5, sv_z0 + 28.5)
-    br = clamp.fuse([plate, rib, flange.cut(win).cut(tabs)]).removeSplitter()
+    br = clamp.fuse([plate] + cheeks + [flange.cut(win).cut(tabs)]).removeSplitter()
     cuts = [cyl_x(r_t, CL_X0 - 1, GP_X0, 0, tz)]
     for xs in CL_SCREW_X:
         for s_ in (1, -1):
@@ -881,6 +937,8 @@ def build_effector(doc, d, e):
     # поворота привязан к высоте магнита — шестерня катится по рейке, и
     # зубья в модели всегда в зацеплении, а не друг в друге.
     gz = involute_gear(GEAR_M, ZP_TEETH, GEAR_W, bore=4.9, plane="yz", phase=180.0)
+    gz = gz.cut([cyl_x(1.6, -1, GEAR_W + 1, 6.2 * math.cos(math.radians(60 * k_)), 6.2 * math.sin(math.radians(60 * k_)))
+                 for k_ in range(6)])                       # облегчение
     o = feat(doc, eff, "EF_GearZ", "Шестерня_Z_m1_z%d" % ZP_TEETH, gz, (0.95, 0.95, 0.95))
     o.Placement = App.Placement(V(gx0, y_zp, zp), App.Rotation(V(1, 0, 0), 0.001))
     z0f = d.BeltPlaneZ.Value - d.FlangeThk.Value
@@ -895,12 +953,15 @@ def build_effector(doc, d, e):
 
     # --- каретка (всё дальше — в координатах «грань магнита = z 0») ---
     xs_ = SPINDLE_X
-    spine = box(SP_X0, SP_X1, -SP_HW, SP_HW, SP_Z0, SP_TOP)
+    spine = prism([(-SP_HW, SP_Z0), (SP_HW, SP_Z0), (SP_HW, SP_TOP - 5.0), (SP_HW - 5.0, SP_TOP),
+                   (-SP_HW + 5.0, SP_TOP), (-SP_HW, SP_TOP - 5.0)], "x", SP_X0, SP_X1)
     # рейка на +Y грани ползуна, ширина по X = под шестерню Z с запасом
     rk = rack(GEAR_M, SP_Z1 - SP_Z0, GEAR_W + 1.0, SP_Z0, 2.0)
     rk.translate(V(gx0 - 0.5, y_pitch, 0))
-    hous = cyl(HOUS_R, HOUS_Z0, HOUS_Z1, xs_, 0)
-    web = box(SP_X1 - 1, xs_, -10.0, 10.0, HOUS_Z0, HOUS_Z1)
+    hous = cyl(HOUS_R, HOUS_Z0, HOUS_Z1 - 1.0, xs_, 0).fuse(
+        Part.makeCone(HOUS_R, HOUS_R - 1.0, 1.0, V(xs_, 0, HOUS_Z1 - 1.0)))
+    arc_ = lambda r, n=24: [(xs_ + r * math.cos(2 * math.pi * k_ / n), r * math.sin(2 * math.pi * k_ / n)) for k_ in range(n)]
+    web = prism([(SP_X1 - 1, -HOUS_R), (xs_, -HOUS_R), (xs_, HOUS_R), (SP_X1 - 1, HOUS_R)], "z", HOUS_Z0, HOUS_Z1 - 1.0)
     # SG90 №2: ось на (xs, -a), корпус вдоль +X, лапки на приливах
     a_w = GEAR_M * (SPG_TEETH + RTP_TEETH) / 2.0              # межосевое 19.5
     rt_y = -a_w
@@ -908,11 +969,16 @@ def build_effector(doc, d, e):
     tab_z = sv2_z0 + SG_TAB_Z0
     # x вдоль корпуса: x = xs + (16.6 - y_s)
     xs_of = lambda ys: xs_ + (SG_AXIS_Y - ys)
-    lug1 = box(xs_of(27.7) - 0.5, xs_of(22.5) + 0.0, rt_y - 5.9 - 0.5, -9.0, tab_z - 5.0, tab_z)
-    lug2 = box(xs_of(0.0), xs_of(-4.7) + 0.5, rt_y - 5.9 - 0.5, rt_y + 5.9 + 0.5, tab_z - 5.0, tab_z)
-    arm2 = box(xs_ + 4.0, xs_of(-4.7) + 0.5, rt_y + 5.9 + 0.3, -6.0, tab_z - 5.0, tab_z)
-    web2 = box(SP_X1 - 1, xs_of(22.5), rt_y - 5.9 - 0.5, -9.0, HOUS_Z0, tab_z)
-    car = spine.fuse([rk, hous, web, lug1, lug2, arm2, web2]).removeSplitter()
+    # корпус низа — одна гладкая оболочка вокруг шпинделя и SG90 №2: дно на
+    # одном уровне с плитой (z 33, печать без поддержек), верх — под лапки
+    sx0, sx1 = xs_of(27.7) - 0.7, xs_of(-4.7) + 0.7
+    sy0, sy1 = rt_y - 5.9 - 0.3 - 2.2, rt_y + 5.9 + 0.3 + 1.0
+    shell = hull_pts([(SP_X1 - 1, -SP_HW), (SP_X1 - 1, SP_HW - 1.0)] + arc_(HOUS_R) +
+                     [(sx0 + 3, sy0), (sx0, sy0 + 3), (sx1 - 3, sy0), (sx1, sy0 + 3), (sx1, sy1 - 3), (sx1 - 3, sy1)])
+    shell = prism(shell, "z", HOUS_Z0, tab_z)
+    sv_win = box(xs_of(22.5) - 0.3, xs_of(0.0) + 0.3, rt_y - 5.9 - 0.3, rt_y + 5.9 + 0.3, HOUS_Z0 - 1, tab_z + 1)
+    cable = box(xs_of(0.0) - 1, xs_of(0.0) + 2.4, rt_y - 2.5, rt_y + 2.5, HOUS_Z0 - 1, tab_z + 1)     # выход провода серво
+    car = spine.fuse([rk, hous, web, shell]).removeSplitter().cut([sv_win, cable])
     blk_holes = [(sy_ * BLK_B / 2.0, BLK_ZC + sz_ * BLK_C / 2.0) for sy_ in (-1, 1) for sz_ in (-1, 1)]
     for yy, zz in blk_holes:    # винты каретки MGN9H — спереди сквозь плиту
         car = car.cut(cyl_x(M3["hole"] / 2.0, SP_X0 - 1, SP_X1 + 1, yy, zz))
@@ -946,7 +1012,13 @@ def build_effector(doc, d, e):
     feat(doc, carr, "CR_Ext", "Удлинитель_шпинделя_Ø7/Ø5.2x%.0f" % EXT_H,
          tube(3.5, 2.6, HOLD_Z1, HOLD_Z1 + EXT_H, xs_, 0), STEEL)
     # --- вакуумный захват: держатель + присоска на оси шпинделя (рабочая грань z 0 = губа) ---
-    hold = cyl(HOLD_R, HOLD_Z0, HOLD_Z1, xs_, 0)
+    hold = cyl(HOLD_R, HOLD_Z0 + 1.5, HOLD_Z1 - 0.8, xs_, 0).fuse(
+        [Part.makeCone(HOLD_R - 1.5, HOLD_R, 1.5, V(xs_, 0, HOLD_Z0)),
+         Part.makeCone(HOLD_R, HOLD_R - 0.8, 0.8, V(xs_, 0, HOLD_Z1 - 0.8))])
+    hold = hold.cut([cyl(0.9, HOLD_Z0 + 4.5, HOLD_Z1 + 1, xs_ + (HOLD_R + 0.2) * math.cos(math.radians(a_)),
+                         (HOLD_R + 0.2) * math.sin(math.radians(a_)))
+                     for a_ in range(0, 360, 20) if abs((a_ - 90 + 180) % 360 - 180) > 35
+                     and abs((a_ - BARB_A + 180) % 360 - 180) > 25])          # риски-накатка, мимо паза гайки и штуцера
     barb = Part.makeCylinder(1.9, BARB_R1 - 2.0 - (HOLD_R - 0.5), V(0, 0, 0), V(1, 0, 0))
     barb.translate(V(HOLD_R - 0.5, 0, 0))
     barb = barb.fuse(Part.makeCone(2.25, 1.7, 2.0, V(BARB_R1 - 2.0, 0, 0), V(1, 0, 0)))
@@ -990,6 +1062,8 @@ def build_effector(doc, d, e):
     o.Placement.Base = V(xs_, 0, 0)
     g_sp = involute_gear(GEAR_M, SPG_TEETH, GEAR_W, bore=5.3, shift=SPG_SHIFT, z0=HOUS_Z1 + 1.0)
     g_sp = g_sp.fuse(tube(3.5, 2.65, HOUS_Z1, HOUS_Z1 + 1.0)).removeSplitter()   # бобышка по внутр. кольцу
+    g_sp = g_sp.cut([cyl(1.8, HOUS_Z1 - 1, HOUS_Z1 + 9, 7.8 * math.cos(math.radians(60 * k_ + 30)), 7.8 * math.sin(math.radians(60 * k_ + 30)))
+                     for k_ in range(6)])                   # облегчение
     g_sp.translate(V(xs_, 0, 0))
     feat(doc, carr, "CR_GearSp", "Шестерня_шпинделя_m1_z%d" % SPG_TEETH, g_sp, (0.95, 0.95, 0.95))
     zh = HOUS_Z1 + 1.0 + GEAR_W
