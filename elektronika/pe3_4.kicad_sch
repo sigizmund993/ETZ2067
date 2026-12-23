@@ -416,117 +416,171 @@
     (effects (font (size 2.5 2.5)))
     (uuid "81217ac6-0e45-52a6-a442-00b46e24cb2b"))
   (text
-    "Розетки"
+    "X22"
     (exclude_from_sim no)
-    (at 95 24 0)
-    (effects (font (size 3 3)))
+    (at 21.5 24 0)
+    (effects (font (size 2.5 2.5)) (justify left))
     (uuid "64ca51a8-cc13-5d77-9a1c-43d8b6c490cc"))
   (text
-    "XS1, XS2"
+    "Вилка штыревая 1x4 2,54 мм"
+    (exclude_from_sim no)
+    (at 41.5 24 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "43d8ac27-7c6d-52b1-aaa6-c96c7bb5a21c"))
+  (text
+    "1"
+    (exclude_from_sim no)
+    (at 155 24 0)
+    (effects (font (size 2.5 2.5)))
+    (uuid "0ca3053f-4b05-5996-b069-ac30d29f7611"))
+  (text
+    "Разъём «В»"
+    (exclude_from_sim no)
+    (at 161.5 24 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "3d01d48e-2357-5b3f-8c51-12a5a233df5d"))
+  (text
+    "X24"
     (exclude_from_sim no)
     (at 21.5 32 0)
     (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "43d8ac27-7c6d-52b1-aaa6-c96c7bb5a21c"))
+    (uuid "85f3a078-6da7-5d5a-8bbe-b77090bad0fd"))
   (text
     "Розетка PBS-8 1x8 2,54 мм"
     (exclude_from_sim no)
     (at 41.5 32 0)
     (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "0ca3053f-4b05-5996-b069-ac30d29f7611"))
+    (uuid "28c6d981-adcb-5d38-b0b5-e76f7b24a580"))
   (text
-    "2"
+    "1"
     (exclude_from_sim no)
     (at 155 32 0)
     (effects (font (size 2.5 2.5)))
-    (uuid "3d01d48e-2357-5b3f-8c51-12a5a233df5d"))
+    (uuid "7d206a69-e557-5b9c-a4c1-c4690753cecc"))
   (text
-    "Под A1"
+    "Дисплей 0,96\""
     (exclude_from_sim no)
     (at 161.5 32 0)
     (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "85f3a078-6da7-5d5a-8bbe-b77090bad0fd"))
-  (text
-    "XS3, XS4"
-    (exclude_from_sim no)
-    (at 21.5 40 0)
-    (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "28c6d981-adcb-5d38-b0b5-e76f7b24a580"))
-  (text
-    "Розетка PBS-8 1x8 2,54 мм"
-    (exclude_from_sim no)
-    (at 41.5 40 0)
-    (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "7d206a69-e557-5b9c-a4c1-c4690753cecc"))
-  (text
-    "2"
-    (exclude_from_sim no)
-    (at 155 40 0)
-    (effects (font (size 2.5 2.5)))
     (uuid "92bfab78-7d7a-5b5b-9fad-ddc0dc678b79"))
   (text
-    "Под A2"
+    "ST7735S"
     (exclude_from_sim no)
     (at 161.5 40 0)
     (effects (font (size 2.5 2.5)) (justify left))
     (uuid "b25a28fe-e0de-5c3b-8049-67edb363eabd"))
   (text
-    "XS5"
+    "Розетки"
     (exclude_from_sim no)
-    (at 21.5 48 0)
-    (effects (font (size 2.5 2.5)) (justify left))
+    (at 95 56 0)
+    (effects (font (size 3 3)))
     (uuid "3457b223-8c75-5199-a630-43671bc3eb9f"))
   (text
-    "Розетка PBS-22 1x22 2,54 мм"
-    (exclude_from_sim no)
-    (at 41.5 48 0)
-    (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "fa6ca9fa-b2e1-5000-bb14-b9edd3bd8d34"))
-  (text
-    "1"
-    (exclude_from_sim no)
-    (at 155 48 0)
-    (effects (font (size 2.5 2.5)))
-    (uuid "2e8986dc-d4c7-58e4-9e8b-70b316ab70a7"))
-  (text
-    "Под A3, гребёнка"
-    (exclude_from_sim no)
-    (at 161.5 48 0)
-    (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "b72f3b30-b882-597a-9a95-c283b19a8cc6"))
-  (text
-    "J1"
-    (exclude_from_sim no)
-    (at 161.5 56 0)
-    (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "3a6da5d3-b6f1-5e4f-962c-0b7ba33d7286"))
-  (text
-    "XS6"
+    "XS1, XS2"
     (exclude_from_sim no)
     (at 21.5 64 0)
     (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "93a0e020-de1f-5987-9040-1f42560670e0"))
+    (uuid "fa6ca9fa-b2e1-5000-bb14-b9edd3bd8d34"))
   (text
-    "Розетка PBS-22 1x22 2,54 мм"
+    "Розетка PBS-8 1x8 2,54 мм"
     (exclude_from_sim no)
     (at 41.5 64 0)
     (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "28c067db-50b9-5421-9202-0ab89d7ef59a"))
+    (uuid "2e8986dc-d4c7-58e4-9e8b-70b316ab70a7"))
   (text
-    "1"
+    "2"
     (exclude_from_sim no)
     (at 155 64 0)
     (effects (font (size 2.5 2.5)))
-    (uuid "27554ee8-a92e-5d7f-8ec6-64a402d1f327"))
+    (uuid "b72f3b30-b882-597a-9a95-c283b19a8cc6"))
   (text
-    "Под A3, гребёнка"
+    "Под A1"
     (exclude_from_sim no)
     (at 161.5 64 0)
     (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "dad54751-f7ca-5a8c-a747-0c541091dfa8"))
+    (uuid "3a6da5d3-b6f1-5e4f-962c-0b7ba33d7286"))
   (text
-    "J3"
+    "XS3, XS4"
+    (exclude_from_sim no)
+    (at 21.5 72 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "93a0e020-de1f-5987-9040-1f42560670e0"))
+  (text
+    "Розетка PBS-8 1x8 2,54 мм"
+    (exclude_from_sim no)
+    (at 41.5 72 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "28c067db-50b9-5421-9202-0ab89d7ef59a"))
+  (text
+    "2"
+    (exclude_from_sim no)
+    (at 155 72 0)
+    (effects (font (size 2.5 2.5)))
+    (uuid "27554ee8-a92e-5d7f-8ec6-64a402d1f327"))
+  (text
+    "Под A2"
     (exclude_from_sim no)
     (at 161.5 72 0)
     (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "dad54751-f7ca-5a8c-a747-0c541091dfa8"))
+  (text
+    "XS5"
+    (exclude_from_sim no)
+    (at 21.5 80 0)
+    (effects (font (size 2.5 2.5)) (justify left))
     (uuid "a9c8856d-c6b5-544d-9d1f-bc05bcc5c7f9"))
+  (text
+    "Розетка PBS-22 1x22 2,54 мм"
+    (exclude_from_sim no)
+    (at 41.5 80 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "0f6a0b61-5944-59d0-a4fd-6a18bf2c6bd7"))
+  (text
+    "1"
+    (exclude_from_sim no)
+    (at 155 80 0)
+    (effects (font (size 2.5 2.5)))
+    (uuid "e78ea842-003e-53ea-a31c-8fde47aaca44"))
+  (text
+    "Под A3, гребёнка"
+    (exclude_from_sim no)
+    (at 161.5 80 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "82837778-aec1-56b1-8bfd-bdcb855cf3ee"))
+  (text
+    "J1"
+    (exclude_from_sim no)
+    (at 161.5 88 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "f908e00d-8898-53e5-9d74-b431e580e181"))
+  (text
+    "XS6"
+    (exclude_from_sim no)
+    (at 21.5 96 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "350e7bb2-8fba-5c52-ae80-6d1344282450"))
+  (text
+    "Розетка PBS-22 1x22 2,54 мм"
+    (exclude_from_sim no)
+    (at 41.5 96 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "45cbb7a5-e75b-5036-9f81-30b69ac8d53b"))
+  (text
+    "1"
+    (exclude_from_sim no)
+    (at 155 96 0)
+    (effects (font (size 2.5 2.5)))
+    (uuid "d56461f4-a6ed-5bd7-8b20-061db380e97e"))
+  (text
+    "Под A3, гребёнка"
+    (exclude_from_sim no)
+    (at 161.5 96 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "9cd7aff4-1dba-5f0d-9fa8-4199983a6247"))
+  (text
+    "J3"
+    (exclude_from_sim no)
+    (at 161.5 104 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "80b50779-d318-54bf-8187-ffc7e94ad11c"))
   (embedded_fonts no))

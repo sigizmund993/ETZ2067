@@ -1566,7 +1566,7 @@ MASS_FIXED = {"Body": 370.0, "Body001": 370.0,      # NEMA17 48 мм
               # электроника (elektronika_etz.FCMacro) — по паспортам/весам, г
               "EL_Board": 70.0, "EL_Drv1": 6.0, "EL_Drv2": 6.0, "EL_Esp": 10.0,
               "EL_DispPcb": 2.0, "EL_DispLcd": 2.0, "EL_VacSensor": 3.0,
-              "EL_SB1": 1.0, "EL_SB2": 1.0, "EL_SB3": 1.0, "EL_Breadboard": 30.0,
+              "EL_SB1": 1.0, "EL_SB2": 1.0, "EL_SB3": 1.0, "EL_Breadboard": 30.0, "EL_Hub": 35.0,
               "EL_Pump": 60.0, "EL_Valve": 20.0, "EL_BatCells": 141.0, "EL_BatHolder": 25.0,
               "EL_Hall1": 1.0, "EL_Hall2": 1.0, "EL_MagS": 0.1, "EL_MagL": 0.1}
 RHO = [(("DK_", "EL_Tie", "FR_Pult", "CAM_Cen", "PW_SpOut"), 1.24 * 0.6),

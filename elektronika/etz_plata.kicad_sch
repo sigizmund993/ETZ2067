@@ -1079,6 +1079,98 @@
           (number "5" (effects (font (size 1.27 1.27))))))
       (embedded_fonts no))
     (symbol
+      "Converter_DCDC:TSR_1-2450"
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property
+        "Reference"
+        "U"
+        (at -7.62 6.35 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects (font (size 1.27 1.27)) (justify left)))
+      (property
+        "Value"
+        "TSR_1-2450"
+        (at -1.27 6.35 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects (font (size 1.27 1.27)) (justify left)))
+      (property
+        "Footprint"
+        "Converter_DCDC:Converter_DCDC_TRACO_TSR-1_THT"
+        (at 0 -3.81 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects (font (size 1.27 1.27) (italic yes)) (justify left)))
+      (property
+        "Datasheet"
+        "http://www.tracopower.com/products/tsr1.pdf"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects (font (size 1.27 1.27))))
+      (property
+        "Description"
+        "1A step-down regulator module, fixed 5V output voltage, 5-36V input voltage, -40°C to +85°C temperature range, TO-220 compatible LM78xx replacement"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects (font (size 1.27 1.27))))
+      (property
+        "ki_keywords"
+        "dc-dc traco buck"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects (font (size 1.27 1.27))))
+      (property
+        "ki_fp_filters"
+        "Converter*DCDC*TRACO*TSR?1*"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects (font (size 1.27 1.27))))
+      (symbol
+        "TSR_1-2450_0_1"
+        (rectangle
+          (start -7.62 5.08)
+          (end 7.62 -2.54)
+          (stroke (width 0.254) (type default))
+          (fill (type background))))
+      (symbol
+        "TSR_1-2450_1_1"
+        (pin
+          power_in
+          line
+          (at -10.16 2.54 0)
+          (length 2.54)
+          (name "Vin" (effects (font (size 1.27 1.27))))
+          (number "1" (effects (font (size 1.27 1.27)))))
+        (pin
+          power_in
+          line
+          (at 0 -5.08 90)
+          (length 2.54)
+          (name "GND" (effects (font (size 1.27 1.27))))
+          (number "2" (effects (font (size 1.27 1.27)))))
+        (pin
+          power_out
+          line
+          (at 10.16 2.54 180)
+          (length 2.54)
+          (name "Vout" (effects (font (size 1.27 1.27))))
+          (number "3" (effects (font (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol
       "Driver_Motor:Pololu_Breakout_A4988"
       (exclude_from_sim no)
       (in_bom yes)
@@ -3771,6 +3863,136 @@
     (effects (font (size 1.8 1.8)) (justify right bottom))
     (uuid "cbbf8657-3099-5ec9-b3c8-a64cb640d688"))
   (symbol
+    (lib_id "Converter_DCDC:TSR_1-2450")
+    (at 500.38 220.98 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "2926cb7d-44df-5b20-9d3c-68f8d490e5c8")
+    (property "Reference" "DA3" (at 492.76 214.63 0) (effects (font (size 2.5 2.5)) (justify left)))
+    (property "Value" "TSR 1-2450" (at 499.11 214.63 0) (effects (font (size 2 2)) (justify left)))
+    (property
+      "Footprint"
+      "Converter_DCDC:Converter_DCDC_TRACO_TSR-1_THT"
+      (at 500.38 224.79 0)
+      (effects (font (size 2.5 2.5)) (justify left) (hide yes)))
+    (property "Datasheet" "" (at 500.38 220.98 0) (effects (font (size 2.5 2.5)) (hide yes)))
+    (property "Description" "" (at 500.38 220.98 0) (effects (font (size 2.5 2.5)) (hide yes)))
+    (pin "1" (uuid "e60001e2-e6f0-5d7b-8d57-539a7ac560f9"))
+    (pin "2" (uuid "6f2c08d4-2a07-567b-a46d-bb83456ab78f"))
+    (pin "3" (uuid "8c74d27f-5749-56ae-8e38-165b1963f445"))
+    (instances
+      (project "etz_plata" (path "/682757a5-4c87-57dc-8e78-46908122b5db" (reference "DA3") (unit 1)))))
+  (wire
+    (pts (xy 490.22 218.44) (xy 487.68 218.44))
+    (stroke (width 0) (type default))
+    (uuid "f2db51c8-759a-5bf4-a9ba-4be23504f824"))
+  (label
+    "VSW"
+    (at 487.68 218.44 180)
+    (effects (font (size 1.8 1.8)) (justify right bottom))
+    (uuid "94f33a11-185c-51ed-b9cd-d558be140de3"))
+  (wire
+    (pts (xy 500.38 226.06) (xy 500.38 228.6))
+    (stroke (width 0) (type default))
+    (uuid "659a6ae3-7788-56c1-8244-1d435afe658d"))
+  (label
+    "GND"
+    (at 500.38 228.6 270)
+    (effects (font (size 1.8 1.8)) (justify right bottom))
+    (uuid "3296610f-4b59-58e6-b999-7f02b838de89"))
+  (wire
+    (pts (xy 510.54 218.44) (xy 513.08 218.44))
+    (stroke (width 0) (type default))
+    (uuid "ea3cea8d-243e-52e3-9e0a-f5e0f068ea5c"))
+  (label
+    "+5V"
+    (at 513.08 218.44 0)
+    (effects (font (size 1.8 1.8)) (justify left bottom))
+    (uuid "0fea6509-3659-5e0c-9f8b-33fed3c36f80"))
+  (symbol
+    (lib_id "Device:C")
+    (at 439.42 220.98 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "22736706-7e3a-5878-92b3-e606d9193c94")
+    (property "Reference" "C15" (at 441.96 220.345 0) (effects (font (size 2.5 2.5)) (justify left)))
+    (property "Value" "10 мкФ 25 В" (at 441.96 223.52 0) (effects (font (size 2 2)) (justify left)))
+    (property
+      "Footprint"
+      "Capacitor_SMD:C_1206_3216Metric"
+      (at 440.69 224.79 0)
+      (effects (font (size 2.5 2.5)) (hide yes)))
+    (property "Datasheet" "" (at 439.42 220.98 0) (effects (font (size 2.5 2.5)) (hide yes)))
+    (property "Description" "" (at 439.42 220.98 0) (effects (font (size 2.5 2.5)) (hide yes)))
+    (pin "1" (uuid "d41ab109-9c8e-5aef-95bd-3093d9a4d5de"))
+    (pin "2" (uuid "4b727d5b-b665-576b-8f99-68943752d54c"))
+    (instances
+      (project "etz_plata" (path "/682757a5-4c87-57dc-8e78-46908122b5db" (reference "C15") (unit 1)))))
+  (wire
+    (pts (xy 439.42 217.17) (xy 439.42 214.63))
+    (stroke (width 0) (type default))
+    (uuid "6aa6d53b-fa78-5be8-a536-4ff38c794db0"))
+  (label
+    "VSW"
+    (at 439.42 214.63 90)
+    (effects (font (size 1.8 1.8)) (justify left bottom))
+    (uuid "a94851fc-7f30-5a47-b37a-d8bc6d0898f6"))
+  (wire
+    (pts (xy 439.42 224.79) (xy 439.42 227.33))
+    (stroke (width 0) (type default))
+    (uuid "ae7dd326-c614-5e64-b1f2-6c19734e7bf1"))
+  (label
+    "GND"
+    (at 439.42 227.33 270)
+    (effects (font (size 1.8 1.8)) (justify right bottom))
+    (uuid "6ca4e208-8e37-5f47-8e6b-2c93272486ba"))
+  (symbol
+    (lib_id "Device:C")
+    (at 556.26 220.98 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "f76c04fb-fa8d-5cec-8a5c-00b9d60be689")
+    (property "Reference" "C16" (at 558.8 220.345 0) (effects (font (size 2.5 2.5)) (justify left)))
+    (property "Value" "22 мкФ 10 В" (at 558.8 223.52 0) (effects (font (size 2 2)) (justify left)))
+    (property
+      "Footprint"
+      "Capacitor_SMD:C_1206_3216Metric"
+      (at 557.53 224.79 0)
+      (effects (font (size 2.5 2.5)) (hide yes)))
+    (property "Datasheet" "" (at 556.26 220.98 0) (effects (font (size 2.5 2.5)) (hide yes)))
+    (property "Description" "" (at 556.26 220.98 0) (effects (font (size 2.5 2.5)) (hide yes)))
+    (pin "1" (uuid "29d164bb-4b9e-519c-ac3a-432bb6a10b30"))
+    (pin "2" (uuid "fa027bc7-f24e-5154-a2b4-88c85cc61b71"))
+    (instances
+      (project "etz_plata" (path "/682757a5-4c87-57dc-8e78-46908122b5db" (reference "C16") (unit 1)))))
+  (wire
+    (pts (xy 556.26 217.17) (xy 556.26 214.63))
+    (stroke (width 0) (type default))
+    (uuid "3d8554fc-314f-5d48-b9bc-b4260d84e327"))
+  (label
+    "+5V"
+    (at 556.26 214.63 90)
+    (effects (font (size 1.8 1.8)) (justify left bottom))
+    (uuid "46d56b66-149e-52f2-a4a8-40b4df9a0fda"))
+  (wire
+    (pts (xy 556.26 224.79) (xy 556.26 227.33))
+    (stroke (width 0) (type default))
+    (uuid "feb2288a-57f2-5773-8641-1dbe3e0bfa0b"))
+  (label
+    "GND"
+    (at 556.26 227.33 270)
+    (effects (font (size 1.8 1.8)) (justify right bottom))
+    (uuid "6f0610be-32f4-530a-8b80-c37f44259cd5"))
+  (symbol
     (lib_id "Driver_Motor:Pololu_Breakout_A4988")
     (at 182.88 60.96 0)
     (unit 1)
@@ -4160,10 +4382,10 @@
     (dnp no)
     (uuid "2fceebde-2dc5-5b49-ab72-a86971548056")
     (property "Reference" "X6" (at 223.52 53.34 0) (effects (font (size 2.5 2.5))))
-    (property "Value" "XH-4A" (at 223.52 66.04 0) (effects (font (size 2 2))))
+    (property "Value" "S4B-XH-A" (at 223.52 66.04 0) (effects (font (size 2 2))))
     (property
       "Footprint"
-      "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical"
+      "Connector_JST:JST_XH_S4B-XH-A_1x04_P2.50mm_Horizontal"
       (at 223.52 58.42 0)
       (effects (font (size 2.5 2.5)) (hide yes)))
     (property "Datasheet" "" (at 223.52 58.42 0) (effects (font (size 2.5 2.5)) (hide yes)))
@@ -4700,10 +4922,10 @@
     (dnp no)
     (uuid "df59c942-5148-5489-9891-f53f2054f006")
     (property "Reference" "X7" (at 294.64 53.34 0) (effects (font (size 2.5 2.5))))
-    (property "Value" "XH-4A" (at 294.64 66.04 0) (effects (font (size 2 2))))
+    (property "Value" "S4B-XH-A" (at 294.64 66.04 0) (effects (font (size 2 2))))
     (property
       "Footprint"
-      "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical"
+      "Connector_JST:JST_XH_S4B-XH-A_1x04_P2.50mm_Horizontal"
       (at 294.64 58.42 0)
       (effects (font (size 2.5 2.5)) (hide yes)))
     (property "Datasheet" "" (at 294.64 58.42 0) (effects (font (size 2.5 2.5)) (hide yes)))
@@ -6272,10 +6494,10 @@
     (dnp no)
     (uuid "49917190-e7e5-5fbd-a6e6-2ad76cb76086")
     (property "Reference" "X17" (at 231.14 144.78 0) (effects (font (size 2.5 2.5))))
-    (property "Value" "XH-3A" (at 231.14 154.94 0) (effects (font (size 2 2))))
+    (property "Value" "S3B-XH-A" (at 231.14 154.94 0) (effects (font (size 2 2))))
     (property
       "Footprint"
-      "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
+      "Connector_JST:JST_XH_S3B-XH-A_1x03_P2.50mm_Horizontal"
       (at 231.14 149.86 0)
       (effects (font (size 2.5 2.5)) (hide yes)))
     (property "Datasheet" "" (at 231.14 149.86 0) (effects (font (size 2.5 2.5)) (hide yes)))
@@ -6362,10 +6584,10 @@
     (dnp no)
     (uuid "87b580c1-3fb3-5eb8-820c-9be35262e045")
     (property "Reference" "X18" (at 276.86 144.78 0) (effects (font (size 2.5 2.5))))
-    (property "Value" "XH-3A" (at 276.86 154.94 0) (effects (font (size 2 2))))
+    (property "Value" "S3B-XH-A" (at 276.86 154.94 0) (effects (font (size 2 2))))
     (property
       "Footprint"
-      "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
+      "Connector_JST:JST_XH_S3B-XH-A_1x03_P2.50mm_Horizontal"
       (at 276.86 149.86 0)
       (effects (font (size 2.5 2.5)) (hide yes)))
     (property "Datasheet" "" (at 276.86 149.86 0) (effects (font (size 2.5 2.5)) (hide yes)))
@@ -7218,15 +7440,7 @@
     (at 66.04 321.31 180)
     (effects (font (size 1.8 1.8)) (justify right bottom))
     (uuid "873b2627-0479-59ed-97f3-228ba5f03023"))
-  (wire
-    (pts (xy 68.58 323.85) (xy 66.04 323.85))
-    (stroke (width 0) (type default))
-    (uuid "95a679cc-dd70-502b-8880-413340df7482"))
-  (label
-    "+5V"
-    (at 66.04 323.85 180)
-    (effects (font (size 1.8 1.8)) (justify right bottom))
-    (uuid "55cab1d6-0a98-5f3b-92da-652948b76008"))
+  (no_connect (at 68.58 323.85) (uuid "127df34d-402f-5e8e-862e-313f08d16fb0"))
   (wire
     (pts (xy 68.58 326.39) (xy 66.04 326.39))
     (stroke (width 0) (type default))
@@ -7584,15 +7798,7 @@
     (at 167.64 322.58 180)
     (effects (font (size 1.8 1.8)) (justify right bottom))
     (uuid "dff979a2-7042-5a41-9016-041044905062"))
-  (wire
-    (pts (xy 170.18 325.12) (xy 167.64 325.12))
-    (stroke (width 0) (type default))
-    (uuid "4d65706c-c430-57d5-9921-7e15c126b2bf"))
-  (label
-    "+5V"
-    (at 167.64 325.12 180)
-    (effects (font (size 1.8 1.8)) (justify right bottom))
-    (uuid "1440bbec-2ccd-5a1e-99ac-a58ad95c5251"))
+  (no_connect (at 170.18 325.12) (uuid "d8783257-206c-54c3-8d46-a6f1a077cfbc"))
   (wire
     (pts (xy 170.18 327.66) (xy 167.64 327.66))
     (stroke (width 0) (type default))
@@ -7898,6 +8104,18 @@
     (at 422 131 0)
     (effects (font (size 3 3)) (justify left bottom))
     (uuid "b82d5b64-7d57-58fb-ab52-b8b9013d5973"))
+  (rectangle
+    (start 420 193)
+    (end 590 245)
+    (stroke (width 0.25) (type dash))
+    (fill (type none))
+    (uuid "627d2d09-9660-5f3a-9166-4d2f9f771cf6"))
+  (text
+    "Стабилизатор 5 В — датчики, разъём «В»"
+    (exclude_from_sim no)
+    (at 422 197 0)
+    (effects (font (size 3 3)) (justify left bottom))
+    (uuid "50837c7e-c1ef-5dc4-b538-b4a9d3bfd1f0"))
   (rectangle
     (start 22 252)
     (end 400 350)

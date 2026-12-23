@@ -15,7 +15,8 @@ from gen_sch import U, PROJECT, OUT
 FP_DIR = os.environ.get("KICAD_FP_DIR", "/usr/share/kicad/footprints")
 PCB = os.path.join(OUT, PROJECT + ".kicad_pcb")
 PRO = os.path.join(OUT, PROJECT + ".kicad_pro")
-FREEROUTING = os.path.expanduser("~/tools/freerouting/freerouting-2.5.0-linux-x64/bin/freerouting")
+FREEROUTING = os.environ.get("FREEROUTING", os.path.expanduser(
+    "~/tools/freerouting/freerouting-2.5.0-linux-x64/bin/freerouting"))
 OX, OY = 50.0, 50.0          # левый верхний угол платы на листе
 
 MM = pcbnew.FromMM
@@ -230,8 +231,8 @@ def place():
         r_.SetLayer(pcbnew.F_SilkS); r_.SetWidth(MM(0.15))
         board.Add(r_)
     t = pcbnew.PCB_TEXT(board)
-    t.SetText("ЕТЗ плата v3\nKiCad 10, 2026")
-    t.SetPosition(V(66, 90)); t.SetLayer(pcbnew.F_SilkS)
+    t.SetText("ЕТЗ плата v4\nKiCad 10, 2026")
+    t.SetPosition(V(4, 76)); t.SetLayer(pcbnew.F_SilkS)
     t.SetTextSize(pcbnew.VECTOR2I(MM(1.0), MM(1.0))); t.SetTextThickness(MM(0.15))
     t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
     board.Add(t)
@@ -242,20 +243,20 @@ def place():
 LABELS = {
     "X2": "АКБ 3S", "X3": "ВЫКЛ", "X4": "СТОП",
     "X6": "МОТОР 1", "X7": "МОТОР 2",
-    "X10": "S Z", "X11": "S ROT", "X12": "S CAM", "X13": "ПОМПА", "X14": "КЛАПАН",
+    "X10": "Z", "X11": "ПОВ", "X12": "КАМ", "X13": "ПОМПА", "X14": "КЛАПАН",
     "X17": "ХОЛЛ1", "X18": "ХОЛЛ2", "X19": "ВАКУУМ",
     "X20": "А", "X21": "Б", "X22": "В",
     "SB1": "СТАРТ", "SB2": "ВЫБОР", "SB3": "ВВОД", "HL2": "ПРОГР", "HL1": "ПРИВ",
     "X24": "ДИСПЛЕЙ", "XS5": "(<- USB)  ESP32-S3-DevKitC-1",
 }
-LABEL_OFFS = {"X2": (-8, -5.5), "X3": (-7, 6.3), "X4": (-7, 6.3),
-              "X6": (11.5, 0), "X7": (11.5, 0), "X8": (6, 1.5), "X9": (6, 1.5),
-              "X13": (-3, 4.3), "X14": (-3, 4.3),
+LABEL_OFFS = {"X2": (-4, -5.8), "X3": (-8, -7), "X4": (-8, -7),
+              "X6": (0, -3.9), "X7": (0, -3.9),
+              "X13": (-3, 5.0), "X14": (-3, 5.0),
               "X20": (-4.5, 1.5), "X21": (-4.5, 1.5), "X22": (-4.5, 1.5),
-              "X10": (-1.5, 3.2), "X11": (-1.5, 3.2), "X12": (-1.5, 3.2),
-              "X17": (-3, -9.5), "X18": (-3, -9.5), "X19": (-1, -2.5),
+              "X10": (-0.5, -9.0), "X11": (-1.6, -9.0), "X12": (-1.6, -9.0),
+              "X17": (-0.5, -3.9), "X18": (-0.5, -3.9), "X19": (-1, -2.6),
               "SB1": (-0.5, 8.0), "SB2": (-0.5, 8.0), "SB3": (-0.5, 8.0),
-              "HL2": (-1, -4.5), "HL1": (-1, -4.5), "X24": (0, -3), "XS5": (-50, 11.5)}
+              "HL2": (-1, -4.5), "HL1": (-1, -4.5), "X24": (4.5, 14), "XS5": (-50, 11.5)}
 
 
 def zones(board, fill=True):

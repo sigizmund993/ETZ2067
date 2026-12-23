@@ -5,8 +5,11 @@
 HL, L, R, VD, VT, X).
 
 Контроллер — ESP32-S3-DevKitC-1 (A3), съёмный: стоит в гнёздах XS5 (J1) и
-XS6 (J3) на самой плате. Логика 3.3 В (+3V3 — с вывода 3V3 модуля), +5V на
-датчики и разъём «В» — с вывода 5V модуля (USB ноутбука, ЕТЗ п. 3.3).
+XS6 (J3) на самой плате. Логика 3.3 В (+3V3 — с вывода 3V3 модуля). +5V на
+датчики и разъём «В» — от DA3 (аккумулятор, до кнопки останова): на выводе 5V
+модуля за диодом Шоттки около 4.7 В, а «В» требует 5 В ±5 % при 200 мА (ЕТЗ
+п. 3.6), Холлу A3144 нужно не меньше 4.5. Вывод 5V модуля не подключён, USB
+ноутбука питает только ESP32, 3.3 В и камеру.
 Дисплей 0,96" ST7735S 80x160 — прямо на выводы ESP32 (логика 3.3 В).
 
 Драйверы — сменные модули StepStick в гнёздах XS1-XS4 (по две гребёнки
@@ -15,10 +18,11 @@ PBS-8 на модуль); модули A1, A2, A3 на плату не паяю�
 Цепи:
   VBAT      аккумулятор 3S после разъёма
   VBAT_F    после предохранителя
-  VSW       после выключателя (дальше — кнопка останова)
+  VSW       после выключателя (дальше — кнопка останова); отсюда же DA3
   VMOT      силовая шина приводов: после кнопки останова (горит HL1)
   +5V_SRV   серво (DA1), +6V_PMP — помпа и клапан (DA2)
-  +5V, +3V3 от модуля ESP32 (USB)
+  +5V       датчики и разъём «В» (DA3), от кнопки останова не зависит
+  +3V3      от модуля ESP32 (USB)
 """
 
 # (обозначение, символ, номинал, посадочное место, {вывод: цепь}, примечание для ПЭ3)
@@ -79,6 +83,13 @@ part("R4", "Device:R", "3,9 кОм", R0805, {1: "+6V_PMP", 2: "FB2"}, "Рези�
      "")
 part("R5", "Device:R", "1 кОм", R0805, {1: "FB2", 2: "GND"}, "Резистор 0805 1 кОм ±1%")
 
+# DA3: точные 5 В на датчики и разъём «В» — готовый импульсный модуль SIP-3
+# (TSR 1-2450, R-78E5.0-1.0, K7805-1000R3 — выводы одинаковые)
+part("DA3", "Converter_DCDC:TSR_1-2450", "TSR 1-2450", "Converter_DCDC:Converter_DCDC_TRACO_TSR-1_THT",
+     {1: "VSW", 2: "GND", 3: "+5V"}, "Преобразователь TSR 1-2450 (аналог K7805-1000R3), 5 В 1 А")
+part("C15", "Device:C", "10 мкФ 25 В", C1206, {1: "VSW", 2: "GND"}, "Конденсатор 1206 X5R 10 мкФ 25 В")
+part("C16", "Device:C", "22 мкФ 10 В", C1206, {1: "+5V", 2: "GND"}, "Конденсатор 1206 X5R 22 мкФ 10 В")
+
 # ---------------------------------------------------------------- шаговые
 for i, (a, x, cc, st, dr, ua, ms) in enumerate((("A1", "X6", "C7", "STEP1", "DIR1", "UART1", "X8"),
                                                  ("A2", "X7", "C8", "STEP2", "DIR2", "UART2", "X9"))):
@@ -102,9 +113,9 @@ for i, (a, x, cc, st, dr, ua, ms) in enumerate((("A1", "X6", "C7", "STEP1", "DIR
          "Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical",
          {1: dr, 2: st, 3: "GND", 4: ua, 5: ua, 6: "MS2_%d" % n, 7: "MS1_%d" % n, 8: "EN"},
          "Розетка PBS-8 1x8 2,54 мм", "Под A%d" % n)
-    part(x, "Connector_Generic:Conn_01x04", "XH-4A", "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical",
+    part(x, "Connector_Generic:Conn_01x04", "S4B-XH-A", "Connector_JST:JST_XH_S4B-XH-A_1x04_P2.50mm_Horizontal",
          {1: "M%d_2B" % n, 2: "M%d_2A" % n, 3: "M%d_1A" % n, 4: "M%d_1B" % n},
-         "Вилка JST XH 4 конт.", "Мотор плеча" if n == 1 else "Мотор предплечья")
+         "Вилка JST XH 4 конт. угловая", "Мотор плеча" if n == 1 else "Мотор предплечья")
     part(cc, "Device:C_Polarized", "100 мкФ 25 В", "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm",
          {1: "VMOT", 2: "GND"}, "Конденсатор алюминиевый 100 мкФ 25 В")
     part(ms, "Connector_Generic:Conn_02x02_Odd_Even", "PLD-4", "Connector_PinHeader_2.54mm:PinHeader_2x02_P2.54mm_Vertical",
@@ -162,8 +173,8 @@ part("X24", "Connector_Generic:Conn_01x08", "PBS-8", "Connector_PinSocket_2.54mm
 
 # ---------------------------------------------------------------- датчики
 for h, (x, sig, r) in enumerate((("X17", "HALL1", "R18"), ("X18", "HALL2", "R19"))):
-    part(x, "Connector_Generic:Conn_01x03", "XH-3A", "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical",
-         {1: "+5V", 2: "GND", 3: sig}, "Вилка JST XH 3 конт.",
+    part(x, "Connector_Generic:Conn_01x03", "S3B-XH-A", "Connector_JST:JST_XH_S3B-XH-A_1x03_P2.50mm_Horizontal",
+         {1: "+5V", 2: "GND", 3: sig}, "Вилка JST XH 3 конт. угловая",
          "Холл плеча" if h == 0 else "Холл предплечья")
     part(r, "Device:R", "10 кОм", R0805, {1: "+3V3", 2: sig}, "Резистор 0805 10 кОм ±5%")
 part("X19", "Connector_Generic:Conn_01x03", "PBS-3", "Connector_PinSocket_2.54mm:PinSocket_1x03_P2.54mm_Vertical",
@@ -194,7 +205,7 @@ part("C12", "Device:C", "0,1 мкФ", C0805, {1: "+3V3", 2: "GND"}, "Конде�
 # клапана с подтяжкой 100 кОм к земле, то есть при сбросе они как раз низкие.
 J1 = {1: "+3V3", 2: "+3V3", 4: "A_SIG", 5: "HALL1", 6: "HALL2", 7: "START", 8: "BTN2", 9: "BTN3",
       10: "C_TX", 11: "C_RX", 12: "B_SIG", 13: "LED_R", 14: "VALVE", 15: "DISP_DC", 16: "DISP_CS",
-      17: "DISP_MOSI", 18: "DISP_SCK", 19: "DISP_BL", 20: "DISP_RST", 21: "+5V", 22: "GND"}
+      17: "DISP_MOSI", 18: "DISP_SCK", 19: "DISP_BL", 20: "DISP_RST", 22: "GND"}
 J3 = {1: "GND", 4: "VAC", 5: "ESTOP_S", 6: "EN", 7: "DIR2", 8: "STEP2", 9: "DIR1", 10: "STEP1",
       15: "PUMP", 16: "SRV3", 17: "SRV2", 18: "SRV1", 21: "GND", 22: "GND"}
 part("A3", "etz:ESP32-S3-DevKitC-1", "ESP32-S3-DevKitC-1", "",

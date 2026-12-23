@@ -868,107 +868,131 @@
     (effects (font (size 2.5 2.5)))
     (uuid "79c00980-13a1-5e67-b109-dcb21170c4e3"))
   (text
-    "Микросхемы аналоговые"
+    "C15"
     (exclude_from_sim no)
-    (at 95 176 0)
-    (effects (font (size 3 3)))
+    (at 21.5 168 0)
+    (effects (font (size 2.5 2.5)) (justify left))
     (uuid "a5eceb4a-5346-58eb-ba83-c46851929003"))
   (text
-    "DA1"
+    "Конденсатор 1206 X5R 10 мкФ 25 В"
     (exclude_from_sim no)
-    (at 21.5 184 0)
+    (at 41.5 168 0)
     (effects (font (size 2.5 2.5)) (justify left))
     (uuid "b9ada3d8-5aeb-5c60-a3ac-ec37baf4a1b7"))
   (text
-    "Микросхема LM2596S-5.0"
-    (exclude_from_sim no)
-    (at 41.5 184 0)
-    (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "7f803a9a-f33e-5f3b-b632-39af0981f7db"))
-  (text
     "1"
     (exclude_from_sim no)
-    (at 155 184 0)
+    (at 155 168 0)
     (effects (font (size 2.5 2.5)))
+    (uuid "7f803a9a-f33e-5f3b-b632-39af0981f7db"))
+  (text
+    "C16"
+    (exclude_from_sim no)
+    (at 21.5 176 0)
+    (effects (font (size 2.5 2.5)) (justify left))
     (uuid "7abbd40b-0400-518e-9d0d-e9a7db204d73"))
   (text
-    "DA2"
+    "Конденсатор 1206 X5R 22 мкФ 10 В"
     (exclude_from_sim no)
-    (at 21.5 192 0)
+    (at 41.5 176 0)
     (effects (font (size 2.5 2.5)) (justify left))
     (uuid "66797835-5d4f-5bea-8a65-bf3564d4b8a0"))
   (text
-    "Микросхема LM2596S-ADJ"
-    (exclude_from_sim no)
-    (at 41.5 192 0)
-    (effects (font (size 2.5 2.5)) (justify left))
-    (uuid "556fed57-9049-5cfc-a6a1-bcec8c90e5ee"))
-  (text
     "1"
     (exclude_from_sim no)
-    (at 155 192 0)
+    (at 155 176 0)
     (effects (font (size 2.5 2.5)))
+    (uuid "556fed57-9049-5cfc-a6a1-bcec8c90e5ee"))
+  (text
+    "Микросхемы аналоговые"
+    (exclude_from_sim no)
+    (at 95 192 0)
+    (effects (font (size 3 3)))
     (uuid "6988f0be-073d-544e-8458-983cdca7c672"))
   (text
-    "Предохранители"
+    "DA1"
     (exclude_from_sim no)
-    (at 95 208 0)
-    (effects (font (size 3 3)))
+    (at 21.5 200 0)
+    (effects (font (size 2.5 2.5)) (justify left))
     (uuid "5579e564-26ab-5848-b8be-8be294ebde15"))
   (text
-    "FU1"
+    "Микросхема LM2596S-5.0"
     (exclude_from_sim no)
-    (at 21.5 216 0)
+    (at 41.5 200 0)
     (effects (font (size 2.5 2.5)) (justify left))
     (uuid "dfbdc201-96a2-5456-a24b-2d1bf08afc3e"))
   (text
-    "Держатель предохранителя Keystone 3568 с"
+    "1"
     (exclude_from_sim no)
-    (at 41.5 216 0)
-    (effects (font (size 2.5 2.5)) (justify left))
+    (at 155 200 0)
+    (effects (font (size 2.5 2.5)))
     (uuid "3f34141e-f05f-5dd7-a5e9-64fc0d3e792e"))
+  (text
+    "DA2"
+    (exclude_from_sim no)
+    (at 21.5 208 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "21a28549-b211-5227-8078-3d1688a22557"))
+  (text
+    "Микросхема LM2596S-ADJ"
+    (exclude_from_sim no)
+    (at 41.5 208 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "d034c6ad-c337-5191-ba20-8714a66168f9"))
   (text
     "1"
     (exclude_from_sim no)
-    (at 155 216 0)
+    (at 155 208 0)
     (effects (font (size 2.5 2.5)))
-    (uuid "21a28549-b211-5227-8078-3d1688a22557"))
-  (text
-    "предохранителем Mini 5 А"
-    (exclude_from_sim no)
-    (at 95 224 0)
-    (effects (font (size 3 3)))
-    (uuid "d034c6ad-c337-5191-ba20-8714a66168f9"))
-  (text
-    "Индикаторы"
-    (exclude_from_sim no)
-    (at 95 240 0)
-    (effects (font (size 3 3)))
     (uuid "ed464077-28f2-594a-b493-364dd51082da"))
   (text
-    "HL1"
+    "DA3"
     (exclude_from_sim no)
-    (at 21.5 248 0)
+    (at 21.5 216 0)
     (effects (font (size 2.5 2.5)) (justify left))
     (uuid "86bae47d-b07a-5d8e-98db-0523ed6fe6cb"))
   (text
-    "Светодиод 5 мм зелёный"
+    "Преобразователь TSR 1-2450 (аналог"
     (exclude_from_sim no)
-    (at 41.5 248 0)
+    (at 41.5 216 0)
     (effects (font (size 2.5 2.5)) (justify left))
     (uuid "ac44c76c-e70d-5304-b7ef-4c59066ddcd2"))
   (text
     "1"
     (exclude_from_sim no)
-    (at 155 248 0)
+    (at 155 216 0)
     (effects (font (size 2.5 2.5)))
     (uuid "45150ee1-347f-5dca-96b4-ee930fbdd67f"))
   (text
-    "Приводы под"
+    "K7805-1000R3), 5 В 1 А"
     (exclude_from_sim no)
-    (at 161.5 248 0)
-    (effects (font (size 2.5 2.5)) (justify left))
+    (at 95 224 0)
+    (effects (font (size 3 3)))
     (uuid "bb5f3cdc-3be2-58a2-96d8-9deb7d93a461"))
+  (text
+    "Предохранители"
+    (exclude_from_sim no)
+    (at 95 240 0)
+    (effects (font (size 3 3)))
+    (uuid "c20effbc-e564-5add-bcd4-7dbbc91f7a2a"))
+  (text
+    "FU1"
+    (exclude_from_sim no)
+    (at 21.5 248 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "ab743c2a-bfbf-5c51-8bb7-8845eaaff07d"))
+  (text
+    "Держатель предохранителя Keystone 3568 с"
+    (exclude_from_sim no)
+    (at 41.5 248 0)
+    (effects (font (size 2.5 2.5)) (justify left))
+    (uuid "c972281b-83a8-55fe-9fbf-1885119d6c69"))
+  (text
+    "1"
+    (exclude_from_sim no)
+    (at 155 248 0)
+    (effects (font (size 2.5 2.5)))
+    (uuid "a6a18fae-36cc-5d5b-99af-c5999bf0864b"))
   (sheet
     (at 150 300)
     (size 20 5)
