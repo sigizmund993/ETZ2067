@@ -1179,8 +1179,8 @@ STEPS = [
     (90, ("Body_Rod", "RD_")),
     # камера: шпилька в соединительную гайку вала, шайба, мачта с втулками
     (93, ("CAM_Stud", "CAM_WashLo", "CAM_CenLo", "CAM_CenHi", "CAM_Mast")),
-    # хомут датчика Холла предплечья — на мачту до головы
-    (93, ("EL_HallBr2", "EL_Hall2", "EL_HallScr2", "EL_HallNut2")),
+    # хомут датчика Холла предплечья — на соединительную гайку до мачты
+    (91, ("EL_HallBr2", "EL_Hall2", "EL_HallScr2", "EL_HallNut2")),
     # голова надевается на мачту и зажимается на нужной высоте
     (94, ("CAM_WashHi", "CAM_StudNut", "CAM_StopIns", "CAM_Head", "CAM_HeadScr", "CAM_HeadNut", "CAM_AxNut", "CAM_Servo", "CAM_SvScr")),
     # ступица: гайки хомута в пазы, 625ZZ, ось M5 — ключом сверху через
@@ -1323,6 +1323,7 @@ SCREWS_SERVICE = ("FR_PlScr", "EL_HallScr")
 NUTS_CAPTIVE = ("CR_HolderNut", "EF_ClNut", "HW_Gayka", "EH_Gayka", "PV_Nut",
                 "CAM_HeadNut", "CAM_AxNut", "CAM_HubNut", "CAM_BrNut", "EL_HallNut")
 NUTS_OPEN = ("RD_Gayka", "FR_ShaftNut", "CAM_StudNut", "CAM_StopNut")
+KEY_T = 7.0             # толщина губок рожкового ключа (на 13 — не больше 7 мм)
 # болты головкой в шестигранном гнезде: (болт, держатель) — не проворачиваются
 BOLTS_HEX = (("FR_ShaftBolt", "FR_Column"),)
 
@@ -1419,7 +1420,9 @@ def nuts(report=True):
             cnt += 1
             # рожковый ключ: «губки» — коробка 30 в длину в плоскости гайки
             # (ширина 10 под M3, 24 под M8), в одном из 12 направлений
-            # свободна от всего, кроме своих деталей. Ось гайки — любая
+            # свободна от всего, кроме своих деталей. Ось гайки — любая.
+            # Губки не толще KEY_T: на высокой (соединительной) гайке ключу
+            # хватает свободного пояса, его ищем по высоте с шагом 1 мм
             ax = global_shape(D().getObject(n)).Placement.Rotation.multVec(V(0, 0, 1))
             c = sh.BoundBox.Center
             hs_ = [v.Point.dot(ax) for v in sh.Vertexes]
@@ -1431,12 +1434,14 @@ def nuts(report=True):
             e1 = ax.cross(u); e1.normalize()
             e2 = ax.cross(e1)
             ok = False
-            for k in range(12):
+            ht = min(h1 - h0, KEY_T)
+            lift = (h1 - h0 - ht) / 2.0
+            for k, dz in [(k, -lift + i) for i in range(int(2 * lift) + 1) for k in range(12)]:
                 a = math.radians(30.0 * k)
                 dv = e1 * math.cos(a) + e2 * math.sin(a)
-                w = Part.makeBox(30.0, wj, h1 - h0, V(0, -wj / 2.0, -(h1 - h0) / 2.0))
-                w = w.cut(Part.makeCylinder(rc, h1 - h0 + 2, V(0, 0, -(h1 - h0) / 2.0 - 1)))
-                w.Placement = App.Placement(c, App.Rotation(dv, ax.cross(dv), ax, "ZXY"))
+                w = Part.makeBox(30.0, wj, ht, V(0, -wj / 2.0, -ht / 2.0))
+                w = w.cut(Part.makeCylinder(rc, ht + 2, V(0, 0, -ht / 2.0 - 1)))
+                w.Placement = App.Placement(c + ax * dz, App.Rotation(dv, ax.cross(dv), ax, "ZXY"))
                 hit = [m for m, x in P.items() if m != n and bb_hit(x, w) and x.common(w).Volume > TOL]
                 if not hit:
                     ok = True

@@ -297,6 +297,11 @@ Claude Desktop (это НЕ обычный open-source Claude Desktop — вну
   - длины, токи, падения — `raschet/provoda.py` -> `provoda.json`, документ — `docs/PROVODA.md`; жгут на руку идёт от мачты к локтю над шкивом 2;
   - генераторы платы на этой машине — питоном KiCad из flatpak: `flatpak run --env=KICAD_FP_DIR=/app/extensions/Library/footprints --env=KICAD_SYM_DIR=/app/extensions/Library/symbols --command=python3 org.kicad.KiCad gen_pcb.py place|route`; Freerouting 2.5.0 — в `~/tools/freerouting` (разводка ~1 мин).
 
+- **2026-12-24, ветка `etz-dorabotka`.** Перевозка — `docs/PEREVOZKA.md`: снимается мачта с камерой, рука не разбирается. Верен этот пункт, а не раздел «В модели»:
+  - `EL_HallBr2` — на соединительной гайке `FR_ShaftNut` (за рёбра шестигранника, `HC_SLIT2` 2.4, верх на 2 мм ниже торца), не на мачте: ноль
+    предплечья не сбивается при снятии мачты. Под хомутом 13 мм гайки свободны под ключ 13 — не занимать;
+  - шпилька мачты в соединительной гайке — без фиксатора; верхняя гайка мачты при надетой голове — только торцевой головкой Ø <= 20.
+
 ## Известные нюансы / грабли на будущее
 
 - Flatpak FreeCAD: **не используй `/tmp`** для файлов, которыми обмениваешься
@@ -1460,7 +1465,7 @@ R `HALL_R` = 25.7; зазор датчик/хомут — магнит 3x1 `HC_G
 (`EL_HallScr*`, `EL_HallNut*`); ослабив винт, датчик доворачивают вокруг
 оси шкивов, ловя точное положение парковки. Датчик — в кармане на капле
 клея, выводы наружу в канавке, кабель — стяжкой вокруг полки/стойки.
-В `proverka_etz` хомуты — в `STEPS` (34 и 93), `SCREWS_SERVICE`,
+В `proverka_etz` хомуты — в `STEPS` (34 и 91), `SCREWS_SERVICE`,
 `NUTS_CAPTIVE`, `RUB_PAIRS`.
 
 ## Машина с 2026-12-22: `/home/semen/Vsosh2067/ETZ2067`
